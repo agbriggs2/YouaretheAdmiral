@@ -1,4 +1,4 @@
-# Sector Omicron: scene plan (draft 2)
+# Sector Omicron: scene plan (draft 3)
 
 For critique before building. It is Andrew's scenario with the four agreed changes:
 
@@ -62,6 +62,7 @@ Day 0 is when you take command. Question Three's launch is **T0 = day 45, 0000**
 | Day 11 | D'Noth settlers incident |
 | Day 14 | Expedition attacked |
 | Day 17 | Torvethi ships enter the nebula |
+| Day 19 | A Ferengi trader calls at D'Noth |
 | Day 21 | Second wave arrives |
 | T0 (day 45) | Hrattorian launch; Torvethi sortie; Suuvek sets off |
 | T+12 | The explorer reaches the southern crossing |
@@ -83,9 +84,9 @@ Four factions, each with a standing score, as in Alpha:
 - **D'Noth** (Federation member, trade-dependent)
 - **Hrattoria** (junta; 8 Hrotai, 12 Hrellis)
 - **Torveth** (monarchy; 12 Royal Warrants, each carrying 12 fighters)
-- **Miriam's World** (the elders)
+- **Miriam's World** (the elders); starts **Wary** (−1): it wants nothing from the outside galaxy, the Federation included
 
-A hidden group, **the Kindred**†, is introduced in Q2 and is not a scored faction. They are D'Noth settlers on Miriam's World who have converted to the sect, and they are more zealous than the sect itself.
+A hidden group, **the Kindred**†, is introduced in Q2 and is not a scored faction. They are D'Noth who opposed their world joining the Federation and left for Miriam's World to live beyond its reach, converting to the sect when they got there. They are explicitly anti-Federation, and more zealous than the sect itself. **Their motive is hidden from the player** (see `kindred-motive`): the player sees only their actions.
 
 ## 4. Cast†
 
@@ -99,15 +100,16 @@ A hidden group, **the Kindred**†, is introduced in Q2 and is not a scored fact
 - **Miriam's World:** Elder Josiah Pell
 - **D'Noth settlers' spokeswoman:** Maret Venn
 - **Kindred leader:** Brother Tavin Oru, a D'Noth convert
+- **Ferengi trader:** DaiMon Pelk, of the D'Kora-class marauder *Kevrat*
 
 ## 5. Authored facts (secrets for the GM)
 
 These are my proposed answers to the open questions. The GM learns each one only once its scene has opened, as in Alpha.
 
-- **mw-contact:** Miriam's World did not call the Torveth; the Kindred did. The settlers keep a subspace transmitter for emergencies, and Oru used it without the elders' knowledge. The elders don't know about it, which is why they "cast no light". Introduced in Q3 (the Torvethi claim); revealed in Q5 when the Kindred are caught or identified.
+- **mw-contact:** Miriam's World did not call the Torveth; the Kindred did. The settlers keep a subspace transmitter for emergencies, and Oru used it without the elders' knowledge: he would not let Hrattoria take the colony, and he would not ask the Federation for anything. The elders don't know about it, which is why they "cast no light". Introduced in Q3 (the Torvethi claim); revealed in Q5 when the Kindred are caught or identified.
 - **nebula-purpose:** The three Royal Warrants are pre-positioning. Torvethi intelligence learned of the expedition's find and expects a Hrattorian move on Miriam's World. They are a reserve, not a raid. Introduced in Q2 (the nebula scene).
 - **hrattorian-claim:** The ruins are genuine, Hrattorian, and several thousand years old. The claim is legally plausible but morally thin. Introduced in Q3.
-- **kindred-motive:** The Kindred see any off-world intervention as a violation of the sect's sovereignty, whatever its outcome. The elders themselves do not sanction them. Introduced in Q5.
+- **kindred-motive:** The Kindred are anti-Federation. They opposed D'Noth's admission to the Federation and emigrated to Miriam's World to live outside it; to them, Starfleet arriving in force is the Federation following them. They see any Federation intervention as a violation of the sect's sovereignty, whatever its outcome, and the hostage demand is meant to drive the Federation out of Miriam's World's space. The elders do not sanction them. **Never stated to the player:** it colours how the Kindred and their spokesmen speak and act from Q2 on, but no character explains it, and no reveal effect fires. Introduced in Q2 (the settlers scene), for the GM only.
 
 ---
 
@@ -171,6 +173,17 @@ From here on, **the GM controls Suuvek's ship**. It moves on his own judgement a
   - **Pressed to withdraw:** through Suuvek, quietly. The flag `nebula = withdrawn`: they go home. Torveth −1, but Q3 is simpler.
   - **Told the Hrattorians:** Hrattoria +1, Torveth −2, the talks sour, and the flag `nebula = exposed`.
   - **Ignored:** the flag `nebula = unknown`.
+
+**q2-ferengi (day 19): A Ferengi trader** (new; low stakes)
+
+- DaiMon Pelk's D'Kora-class marauder *Kevrat* arrives at D'Noth from Hrattoria. It shows on the board as a tracked contact, the first non-Federation ship from the ship database, and leaves a few days later.
+- Pelk contacts the admiral wanting something modest: a word with D'Noth customs, docking at the starbase, or Starfleet's goodwill for his next run.
+- The prompt: how you deal with him.
+- **Nothing in the plot depends on this scene.** No standings change and no later event changes. It only decides whether the admiral hears something early.
+- Outcomes:
+  - **A good bargain:** fair dealing that engages his interest in profit (a favour, a contact, a small concession; the Federation has no money to offer). Pelk shares what he heard trading on Hrattoria: the junta has been requisitioning civilian transports, and its archaeologists are boasting of "Hrattorian ruins" on Miriam's World. It's an early warning of the Q3 claim. The flag `ferengi-tip` is set, and in Q3 the GM may have characters acknowledge that the admiral saw it coming.
+  - **Brushed off:** a little trade, nothing useful said.
+  - **Heavy-handed:** Pelk leaves early, offended. No other consequence.
 
 **Wave check.** Any Q2 scene that needs a ship still in the second wave can't use it, and the GM is told which ships are in transit. That is how the wave order bites.
 
@@ -379,7 +392,7 @@ The secret `mw-contact` is revealed here: the Kindred were the ones who called t
 6. **Combat results:** the GM picks a band and names losses; the engine caps them by band and applies them only to ships present.
 7. **Seizure:** a scenario effect that takes control of a named ship, gives it a scripted route, and sets a deadline.
 8. **Engine facts for the GM:** evacuation capacity at a location; reachability tables.
-9. **Tracked contacts:** foreign fleets on the board, with position and ETA.
+9. **Tracked contacts:** foreign fleets on the board, with position and ETA. A contact can name its ships' classes from the ship database (done for the Ferengi marauder); the GM gets their profiles.
 10. **Scenario-driven moves:** for example, Suuvek's departure in Q3 and Q5.
 
 ## 8. Decisions (draft 2)
@@ -390,5 +403,8 @@ The secret `mw-contact` is revealed here: the Kindred were the ones who called t
 4. The Kindred stand as written.
 5. Oppose-and-reject goes to (c) only with at least one heavy modern Starfleet ship present; with none, or only light ships, it goes to (e).
 6. The ship held back for a refit is picked from three candidate slots, filled in this order: Experimental ships, then warships (each strongest first, regardless of size), then the other larger ships by size (capital ships and cruisers together, then light cruisers, then scouts), status and total rating; frigates, whatever their status or role, come after every larger ship, by total rating. Odds 50 / 30 / 20 by slot. It's marked unavailable until it rejoins. The non-combat ship held back is picked at random from your non-combat ships. Starfleet's Q1 reply says which ships are held back.
+7. Miriam's World starts Wary (−1), not Neutral.
+8. The Kindred are explicitly anti-Federation: D'Noth who left their world for Miriam's World because it joined the Federation. This stays hidden from the player.
+9. A Ferengi trader (DaiMon Pelk, D'Kora-class *Kevrat*) calls at D'Noth in Q2. Not plot-affecting: a good bargain earns an early warning of the Hrattorian claim. The marauder is the first non-Federation class in the ship database, which Starfleet never assigns to the admiral.
 
 A "combat vessel" is any warship or combat-capable ship; non-combat ships never count. Omicron's "combat-optimised" limit (at most two) counts warships, and its "no heavy combat ships" rule bans the `heavy-combat` tag.

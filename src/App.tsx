@@ -20,7 +20,8 @@ const ORBIT_LABEL: Record<string, string> = { "planet-orbit": "In planetary orbi
 /** One scenario in play. The menu (Root) chooses which. */
 export default function App({ scenario: S, onExit }: { scenario: Scenario; onExit: () => void }) {
   const RULES = S.resources.fleet!;
-  const CATALOGUE = useMemo(() => SHIPS.filter((c) => c.era === S.era && (c.serviceEntry ?? 0) <= S.year), [S]);
+  // What Starfleet can assign: Federation classes of this era already in service. Other powers' ships are for contacts.
+  const CATALOGUE = useMemo(() => SHIPS.filter((c) => c.faction === "Federation" && c.era === S.era && (c.serviceEntry ?? 0) <= S.year), [S]);
   /** A stage is playable once every prompt kind it uses is supported by the stage engine. */
   const playable = (i: number) => {
     const st = S.stages[i];
@@ -420,7 +421,7 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
                   {contactsNow(S, state, SHIPS_BY_ID).map((c) => (
                     <li key={c.contact.id}>
                       <span className="r-name">{c.contact.name}</span>
-                      <span className="muted">{c.contact.description}</span>
+                      <span className="muted">{(c.contact.ships ?? []).map((sh) => { const k = SHIPS_BY_ID[sh.classId]; return k ? `${sh.count && sh.count > 1 ? `${sh.count}× ` : ""}${sh.name ? `${sh.name} · ` : ""}${k.name}-class ${k.type.toLowerCase()} · ` : ""; }).join("")}{c.contact.description}</span>
                       <span className="r-pos"><b>{c.status}</b></span>
                     </li>
                   ))}

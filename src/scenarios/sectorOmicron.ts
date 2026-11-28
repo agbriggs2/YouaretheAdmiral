@@ -125,10 +125,10 @@ export const sectorOmicron: Scenario = {
       military: [{ description: "None" }],
       resources: "Abundant natural resources. Settlers outside the sect are tolerated but may not take part in government or civil society.",
       traits: [
-        "Earth-originated, low-technology and isolationist: wants nothing from the outside galaxy.",
+        "Earth-originated, low-technology and isolationist: wants nothing from the outside galaxy, the Federation included.",
         "Mostly human, with a mix of other Federation and non-aligned species among the settlers.",
       ],
-      startingStanding: 0,
+      startingStanding: -1,
     },
   ],
   locations: [

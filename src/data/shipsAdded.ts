@@ -141,6 +141,20 @@ export const ADDED_SHIPS: ShipClass[] = [
     sources: ["Star Trek: Deep Space Nine – Dominion Wars (2001 game)", "Memory Beta: https://memory-beta.fandom.com/wiki/USS_Achilles_(NCC-22376)"],
   },
 
+  // ── Other powers (for contacts; never assigned to the admiral) ──
+  {
+    id: "dkora", name: "D'Kora", faction: "Ferengi", era: "TNG", type: "Marauder", category: "cruiser", combatRole: "combat-capable",
+    tags: ["trader"], availability: "Common", status: "Frontline",
+    ratings: { firepower: 6, defense: 6, speed: 7, agility: 5, sensors: 6, science: 3, endurance: 7, logistics: 8, presence: 5 },
+    registryRange: [100, 999], serviceEntry: 2355, lengthM: 366, crew: 450, evacuation: 1500, maxWarp: 9.5,
+    weapons: "Forward phaser emitters in the 'claws'; a torpedo launcher; an aft energy weapon; reported able to disable a ship's systems with an energy burst", auxiliaryCraft: "An embedded auxiliary vessel; shuttles",
+    summary: "The Ferengi Marauder: part freighter, part warship, shorter than a Galaxy-class and almost as fast. The Ferengi Alliance's standard long-range trading vessel.",
+    strengths: ["Large cargo capacity", "Fast, and well able to defend itself", "Goes wherever there is profit"],
+    weaknesses: ["Its crew's loyalty is to profit", "No match for a modern Starfleet warship in a straight fight"],
+    reputation: "A Ferengi trader: welcome for its goods, watched for its prices.", sourceTier: "beta",
+    sources: ["Memory Alpha: https://memory-alpha.fandom.com/wiki/D%27Kora_class", "Ex Astris Scientia: length 366 m (Probert's intended 1,200 ft)"],
+  },
+
   // ── Speculative (ASDB) ─────────────────────────────────
   {
     id: "andromeda", name: "Andromeda", faction: "Federation", era: "TNG", type: "Light Explorer", category: "light-cruiser", combatRole: "combat-capable",

@@ -43,6 +43,7 @@ export const engineTest: Scenario = {
     },
   },
   contacts: [
+    { id: "trader", name: "Ferengi trader", description: "trading at D'Noth", ships: [{ classId: "dkora", name: "Kevrat" }], legs: [{ from: "hrattoria", to: "dnoth", departAt: Q2 - 36, arriveAt: Q2 }], visibleFrom: Q2 - 36, visibleUntil: Q2 + 96 },
     { id: "task-force", name: "Hrattorian task force", factionId: "hrattoria", description: "2 Hrotai, 4 Hrellis and transports", legs: [{ from: "hrattoria", to: "miriam", departAt: Q2 + 24, arriveAt: Q2 + 72 }], visibleFrom: Q2 + 24 },
   ],
   stages: [

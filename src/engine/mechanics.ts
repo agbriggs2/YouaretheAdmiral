@@ -211,5 +211,11 @@ export function contactsNow(s: Scenario, state: GameState, byId: ById): ContactN
 export function contactsText(s: Scenario, state: GameState, byId: ById): string {
   const cs = contactsNow(s, state, byId);
   if (!cs.length) return "";
-  return `OTHER FORCES THE ADMIRAL IS TRACKING (positions and arrival times are exact and kept by the game)\n${cs.map((c) => `- ${c.contact.name}: ${c.contact.description}. ${c.status}.`).join("\n")}`;
+  const shipText = (c: Contact) => (c.ships ?? []).map((sh) => {
+    const k = byId[sh.classId];
+    if (!k) return "";
+    const r = k.ratings;
+    return ` ${sh.count && sh.count > 1 ? `${sh.count}× ` : ""}${sh.name ? `${sh.name}, ` : ""}${k.faction} ${k.name}-class ${k.type.toLowerCase()} (${k.lengthM} m, crew ${k.crew}; firepower ${r.firepower}, defense ${r.defense}, speed ${r.speed}, sensors ${r.sensors}; max warp ${k.maxWarp}): ${k.summary}`;
+  }).join("");
+  return `OTHER FORCES THE ADMIRAL IS TRACKING (positions and arrival times are exact and kept by the game)\n${cs.map((c) => `- ${c.contact.name}: ${c.contact.description}.${shipText(c.contact)} ${c.status}.`).join("\n")}`;
 }

@@ -46,6 +46,8 @@ export interface Contact {
   name: string;                  // "Hrattorian task force"
   factionId?: string;
   description: string;           // "2 Hrotai, 4 Hrellis and troop transports"
+  /** The contact's ships, when they are classes in the ship database (shown on the board; profiles given to the GM). */
+  ships?: { classId: string; name?: string; count?: number }[];
   legs: { from: string; to: string; departAt: number; arriveAt: number }[];  // location ids; hours since the posting began
   visibleFrom: number;
   visibleUntil?: number;
