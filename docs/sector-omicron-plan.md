@@ -84,7 +84,7 @@ Four factions, each with a standing score, as in Alpha:
 - **D'Noth** (Federation member, trade-dependent)
 - **Hrattoria** (junta; 8 Hrotai, 12 Hrellis)
 - **Torveth** (monarchy; 12 Royal Warrants, each carrying 12 fighters)
-- **Miriam's World** (the elders); starts **Wary** (−1): it wants nothing from the outside galaxy, the Federation included
+- **Miriam's World** (the elders); starts **Unfriendly** (−2): it resents Federation interference and wants nothing from the outside galaxy, but is not openly hostile (only the Kindred are)
 
 A hidden group, **the Kindred**†, is introduced in Q2 and is not a scored faction. They are D'Noth who opposed their world joining the Federation and left for Miriam's World to live beyond its reach, converting to the sect when they got there. They are explicitly anti-Federation, and more zealous than the sect itself. **Their motive is hidden from the player** (see `kindred-motive`): the player sees only their actions.
 
@@ -403,7 +403,7 @@ The secret `mw-contact` is revealed here: the Kindred were the ones who called t
 4. The Kindred stand as written.
 5. Oppose-and-reject goes to (c) only with at least one heavy modern Starfleet ship present; with none, or only light ships, it goes to (e).
 6. The ship held back for a refit is picked from three candidate slots, filled in this order: Experimental ships, then warships (each strongest first, regardless of size), then the other larger ships by size (capital ships and cruisers together, then light cruisers, then scouts), status and total rating; frigates, whatever their status or role, come after every larger ship, by total rating. Odds 50 / 30 / 20 by slot. It's marked unavailable until it rejoins. The non-combat ship held back is picked at random from your non-combat ships. Starfleet's Q1 reply says which ships are held back.
-7. Miriam's World starts Wary (−1), not Neutral.
+7. Miriam's World starts Unfriendly (−2), not Neutral: resentful of interference, not openly hostile.
 8. The Kindred are explicitly anti-Federation: D'Noth who left their world for Miriam's World because it joined the Federation. This stays hidden from the player.
 9. A Ferengi trader (DaiMon Pelk, D'Kora-class *Kevrat*) calls at D'Noth in Q2. Not plot-affecting: a good bargain earns an early warning of the Hrattorian claim. The marauder is the first non-Federation class in the ship database, which Starfleet never assigns to the admiral.
 

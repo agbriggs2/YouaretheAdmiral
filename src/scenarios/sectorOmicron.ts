@@ -128,7 +128,7 @@ export const sectorOmicron: Scenario = {
         "Earth-originated, low-technology and isolationist: wants nothing from the outside galaxy, the Federation included.",
         "Mostly human, with a mix of other Federation and non-aligned species among the settlers.",
       ],
-      startingStanding: -1,
+      startingStanding: -2,
     },
   ],
   locations: [
