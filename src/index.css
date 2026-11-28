@@ -391,6 +391,9 @@ th { color: var(--lc-tan); font-family: var(--lc-font); text-transform: uppercas
   .top::before, .top::after { display: none; }
 }
 .map-label, .map-region { text-transform: none; }
+.map .map-label, .map .map-region { font-size: calc(21px * var(--k, 1)); }
+.map .map-contact { font-size: calc(13px * var(--k, 1)); }
+.map pattern path { stroke-width: calc(1px * var(--k, 1)); }
 
 /* Menu */
 .menu-list { display: grid; gap: 22px; max-width: 980px; margin: 28px auto 0; padding: 0 max(5vw, 16px); }
