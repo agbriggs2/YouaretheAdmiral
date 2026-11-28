@@ -138,7 +138,8 @@ ok(hit.departed.some((d) => d.name === "Kestrel" && d.fate === "destroyed"), "th
   const mk = (ids: string[]) => ids.map((c, i) => ship(`S${i}-${c}`, c));
   const slotNames = (ids: string[], n = 1) => capableSlots(mk(ids), n, byId).map((f) => f.classId).join(",");
   // Experimental, then warships (regardless of power), then the rest by size, status, rating
-  ok(slotNames(["galaxy", "defiant", "miranda", "achilles"]) === "achilles,defiant,galaxy", "Achilles (Experimental), then Defiant (warship), then Galaxy");
+  ok(slotNames(["galaxy", "defiant", "miranda", "achilles"]) === "achilles,galaxy,defiant", "Achilles (Experimental), then Galaxy; the Defiant is a frigate, so it comes after larger ships");
+  ok(slotNames(["defiant", "saber", "steamrunner", "excelsior"]) === "excelsior,steamrunner,defiant", "frigates last, by rating (Defiant 46 before Saber 36), below any larger ship");
   ok(slotNames(["excelsior", "nebula", "steamrunner", "galaxy", "ambassador"]) === "galaxy,nebula,ambassador", "no warships: capital and cruiser together, Frontline (Galaxy, Nebula) before Second-line (Ambassador, Excelsior); light cruiser after");
   ok(slotNames(["galaxy", "nebula", "akira", "sovereign"], 2) === "sovereign,akira,galaxy,nebula", "n = 2 gives four slots");
   const fl = mk(["ambassador", "prometheus", "intrepid", "akira", "nebula"]);   // slots: Prometheus, Akira, Nebula

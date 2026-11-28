@@ -22,16 +22,20 @@ type ById = Record<string, ShipClass>;
 /**
  * The candidate slots for "most-capable" hold-backs: the first n + 2 ships (n = how many such ships
  * are held back) in this order: Experimental ships, then warships, each strongest first regardless
- * of size; then everything else by size (capital ships and cruisers together, then light cruisers,
- * scouts, frigates, and science ships and transports), then status, then total rating.
+ * of size; then the other larger ships by size (capital ships and cruisers together, then light
+ * cruisers, then scouts), then status, then total rating; then frigates (whatever their status or
+ * role), by total rating; then science ships and transports, by total rating.
  * Odds by slot: 50 / 30 / 20.
  */
 export const HOLD_ODDS = [50, 30, 20];
-const SIZE_GROUP: Record<string, number> = { capital: 0, cruiser: 0, "light-cruiser": 1, scout: 2, frigate: 3, science: 4, transport: 4 };
+const SIZE_GROUP: Record<string, number> = { capital: 0, cruiser: 0, "light-cruiser": 1, scout: 2 };
 const STATUS_RANK: Record<string, number> = { Experimental: 0, Frontline: 1, "Second-line": 2, Obsolescent: 3, Reserve: 4 };
 export function capableSlots(fleet: FleetShip[], n: number, byId: ById): FleetShip[] {
   const c = (f: FleetShip) => byId[f.classId];
-  const tier = (f: FleetShip) => (c(f)?.status === "Experimental" ? 0 : c(f)?.combatRole === "warship" ? 1 : 2);
+  // Frigates skip the Experimental and warship tiers and come after every larger ship.
+  const cat = (f: FleetShip) => c(f)?.category ?? "";
+  const tier = (f: FleetShip) => cat(f) === "frigate" ? 3 : cat(f) === "science" || cat(f) === "transport" ? 4
+    : c(f)?.status === "Experimental" ? 0 : c(f)?.combatRole === "warship" ? 1 : 2;
   const score = (f: FleetShip) => totalRating(c(f));
   return [...fleet].sort((a, b) =>
     tier(a) - tier(b)
