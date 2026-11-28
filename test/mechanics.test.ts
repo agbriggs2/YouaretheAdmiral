@@ -33,7 +33,7 @@ const plan: ArrivalPlan = { from: "Starbase 14", prompt: "", waves: [{ size: 3, 
 const tally: Record<string, number> = {};
 for (let i = 0; i < 4000; i++) for (const f of holdBack(plan, st, byId).filter((x) => x.unavailable)) tally[`${f.unavailable!.reason}:${f.name}`] = (tally[`${f.unavailable!.reason}:${f.name}`] ?? 0) + 1;
 console.log("      hold-back picks /4000:", JSON.stringify(tally));
-ok(tally["refit:Venture"] > tally["refit:Thunder"] && tally["refit:Thunder"] > 1000 && Object.keys(tally).filter((k) => k.startsWith("refit:")).length === 2, "most-capable: only the strongest (Galaxy 74, Akira 60) are held, the Galaxy more often");
+ok(Object.keys(tally).filter((k) => k.startsWith("refit:")).join() === "refit:Venture", "most-capable: Galaxy 74 is the only ship within 90% (the Akira at 60 is not)");
 ok(tally["cargo transfer:Hope"] > 1500 && tally["cargo transfer:Curie"] > 1500, "non-combat: either non-combat ship, about evenly");
 st = { ...st, fleet: holdBack(plan, st, byId, () => 0) };   // deterministic for the rest of the test
 const heldNames = st.fleet.filter((f) => f.unavailable).map((f) => f.name);
@@ -129,6 +129,24 @@ ok(k.hostileControl && k.route?.to === "neb", "seized courier on a scripted rout
 ok(moveShips(S, st, [{ ship: "Kestrel", destination: "home", task: "x" }], byId).find((f) => f.name === "Kestrel")!.route?.to === "neb", "orders can't move a seized ship");
 hit = applyEffects(st, [{ type: "remove-ships", selector: { tagged: "courier" }, count: 1, reason: "destroyed by its hijackers", fate: "destroyed" }], "q5", byId);
 ok(hit.departed.some((d) => d.name === "Kestrel" && d.fate === "destroyed"), "the tagged ship can be destroyed wherever it is");
+
+
+// Hold-back slots: 90% band, n + 2 cap, Experimental → Frontline → Second-line, odds 50/30/20
+{
+  const { capableSlots, holdBack: hb2 } = await import("../src/engine/mechanics");
+  const mk = (ids: string[]) => ids.map((c, i) => ship(`S${i}-${c}`, c));
+  const slotNames = (ids: string[], n = 1) => capableSlots(mk(ids), n, byId).map((f) => f.classId).join(",");
+  // Sovereign 78, Galaxy 74, Ambassador 64, Akira 60, Nebula 60
+  ok(slotNames(["sovereign", "galaxy", "ambassador", "akira"]) === "sovereign,galaxy", "90% band: Sovereign 78 and Galaxy 74 (≥70.2); Ambassador 64 out");
+  // Prometheus 61 (Experimental), Intrepid 61, Akira 60, Nebula 60, Ambassador 64 (Second-line)
+  ok(slotNames(["ambassador", "prometheus", "intrepid", "akira", "nebula"]) === "prometheus,intrepid,akira", "slots: Experimental first, then Frontline; capped at 3 (Second-line Ambassador loses its slot)");
+  const fl = mk(["ambassador", "prometheus", "intrepid", "akira", "nebula"]);
+  const t: Record<string, number> = {};
+  const plan1 = { from: "", prompt: "", waves: [], holdBack: [{ pick: "most-capable" as const, reason: "refit", arriveAt: 1 }] };
+  for (let i = 0; i < 10000; i++) { const f = hb2(plan1, { ...st, fleet: fl }, byId).find((x) => x.unavailable)!; t[f.classId] = (t[f.classId] ?? 0) + 1; }
+  console.log("      odds /10000:", JSON.stringify(t));
+  ok(Math.abs(t.prometheus - 5000) < 300 && Math.abs(t.intrepid - 3000) < 300 && Math.abs(t.akira - 2000) < 300, "odds 50 / 30 / 20 by slot");
+}
 
 console.log(fails ? `\n${fails} FAILED` : "\nAll passed");
 process.exit(fails ? 1 : 0);

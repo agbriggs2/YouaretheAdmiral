@@ -108,7 +108,7 @@ The timeline was checked against these distances: a ship sent from Tekanan III t
 Added for Sector Omicron. The test scenario "Engine test" (shown in the menu only while testing tools are on) uses each of these.
 
 - **Unavailable ships.** A ship can be out of action: still the admiral's and still on the board (greyed, with a reason and any return time), but it can't act, take orders, be picked in a ship-choice, or count toward any force or condition. `set-unavailable` takes ships out of action, for a number of hours (then back automatically, at `returnTo` if given) or until something brings them back; `set-available` brings them back. The GM can do the same in its reply (`statusUpdates`), sparingly: for example, a ship deep in a nebula and out of contact. A `remove-ships` with the default fate "reassigned" now makes ships unavailable instead of removing them; only "destroyed" removes a ship. Older saves are converted.
-- **Staggered arrival** (`fleet.arrival`). Starfleet can hold ships back, picked once at random when the fleet is assigned: one of the fleet's most capable ships (any within 80% of the best total rating, weighted by the square of the rating), or any non-combat ship. Starfleet's reply says which. Each held ship is unavailable until its arrival time, then comes into action at its own place. The player then picks the first wave from the rest, as part of Question One, and the others follow in later waves. Every ship arrives from outside the sector on a timed route, can't be redirected until it arrives, and can't be picked in a ship-choice prompt until then.
+- **Staggered arrival** (`fleet.arrival`). Starfleet can hold ships back, picked once at random when the fleet is assigned: one of the fleet's most capable ships, or any non-combat ship. The refit pick has up to n + 2 candidate slots (n = how many such ships are held back): ships within 90% of the best total rating, filled Experimental first, then Frontline, then Second-line and older, strongest first within each; the odds by slot are 50 / 30 / 20 (scaled up when there are fewer slots). Starfleet's reply says which. Each held ship is unavailable until its arrival time, then comes into action at its own place. The player then picks the first wave from the rest, as part of Question One, and the others follow in later waves. Every ship arrives from outside the sector on a timed route, can't be redirected until it arrives, and can't be picked in a ship-choice prompt until then.
 - **Ships under someone else's command.**
   - `set-command` hands ships to another commander (an ambassador) or back to the admiral (`null`). The GM moves such a ship as its commander would, giving notice in character; the admiral can only ask.
   - With `hostile: true` the ship is seized: no one's orders move it, only the scenario's.
@@ -311,8 +311,9 @@ export interface PostureRule {
 export interface ArrivalPlan {
   from: string;                  // "Starbase 14": shown in each arriving ship's task
   /**
-   * Ships Starfleet holds back, picked once when the fleet is assigned. "most-capable": a random
-   * pick among the fleet's strongest ships (within 80% of the best total rating, weighted by its square);
+   * Ships Starfleet holds back, picked once when the fleet is assigned. "most-capable": a weighted
+   * pick among the fleet's strongest ships: those within 90% of the best total rating, at most n + 2 of them
+   * (n = most-capable hold-backs), Experimental first, then Frontline, then Second-line; odds 50 / 30 / 20 by slot;
    * "non-combat": a random non-combat ship. arriveAt: hours; at: a location id (default the starbase).
    */
   holdBack?: { pick: "most-capable" | "non-combat"; reason: string; arriveAt: number; at?: string; task?: string }[];

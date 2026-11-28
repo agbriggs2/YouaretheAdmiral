@@ -16,22 +16,35 @@ type ById = Record<string, ShipClass>;
 
 /**
  * Starfleet holds ships back, once, when the fleet is assigned: each held ship is marked unavailable
- * until its arrival time, coming into play at its own place. "most-capable": a random pick among the
- * fleet's strongest ships (within 80% of the best total rating, weighted by its square);
- * "non-combat": a random non-combat ship.
+ * until its arrival time, coming into play at its own place. "most-capable": a weighted pick among
+ * the candidate slots (see capableSlots); "non-combat": a random non-combat ship.
  */
+/**
+ * The candidate slots for "most-capable" hold-backs: ships within 90% of the best total rating,
+ * at most n + 2 of them (n = how many such ships are held back), filled Experimental first, then
+ * Frontline, then Second-line and older, strongest first within each. Odds by slot: 50 / 30 / 20.
+ */
+export const HOLD_ODDS = [50, 30, 20];
+const STATUS_ORDER = ["Experimental", "Frontline", "Second-line"];
+export function capableSlots(fleet: FleetShip[], n: number, byId: ById): FleetShip[] {
+  const score = (f: FleetShip) => totalRating(byId[f.classId]);
+  const best = Math.max(0, ...fleet.map(score));
+  const rank = (f: FleetShip) => { const i = STATUS_ORDER.indexOf(byId[f.classId]?.status ?? ""); return i < 0 ? STATUS_ORDER.length : i; };
+  return fleet.filter((f) => score(f) >= best * 0.9).sort((a, b) => rank(a) - rank(b) || score(b) - score(a)).slice(0, n + 2);
+}
+
 export function holdBack(plan: ArrivalPlan, state: GameState, byId: ById, rand: () => number = Math.random): FleetShip[] {
   const held = new Map<string, NonNullable<ArrivalPlan["holdBack"]>[number]>();
+  const n = (plan.holdBack ?? []).filter((r) => r.pick === "most-capable").length;
+  const slots = capableSlots(state.fleet, n, byId);
   for (const rule of plan.holdBack ?? []) {
     const pool = state.fleet.filter((f) => !held.has(f.uid));
     let pick: FleetShip | undefined;
     if (rule.pick === "most-capable") {
-      const score = (f: FleetShip) => totalRating(byId[f.classId]);
-      const best = Math.max(0, ...pool.map(score));
-      const cands = pool.filter((f) => score(f) >= best * 0.8);
-      const w = (f: FleetShip) => score(f) ** 2;
-      let r = rand() * cands.reduce((n, f) => n + w(f), 0);
-      pick = cands.find((f) => (r -= w(f)) < 0) ?? cands[0];
+      // Weighted by slot (50 / 30 / 20, then 10 for any further slot), among slots not yet taken.
+      const open = slots.map((f, i) => ({ f, w: HOLD_ODDS[i] ?? 10 })).filter((x) => !held.has(x.f.uid));
+      let r = rand() * open.reduce((t, x) => t + x.w, 0);
+      pick = (open.find((x) => (r -= x.w) < 0) ?? open[0])?.f;
     } else {
       const cands = pool.filter((f) => !isCombatVessel(byId[f.classId]));
       pick = cands[Math.floor(rand() * cands.length)];
