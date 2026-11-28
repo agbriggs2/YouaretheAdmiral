@@ -18,7 +18,7 @@ export const ADDED_SHIPS: ShipClass[] = [
   },
   {
     id: "prometheus", name: "Prometheus", faction: "Federation", era: "TNG", type: "Tactical Cruiser", category: "cruiser", combatRole: "warship",
-    tags: ["heavy-combat", "multi-vector"], availability: "Rare", status: "Frontline",
+    tags: ["heavy-combat", "multi-vector"], availability: "Ultra-rare", status: "Experimental",
     ratings: { firepower: 9, defense: 8, speed: 10, agility: 7, sensors: 7, science: 4, endurance: 5, logistics: 4, presence: 7 },
     registryRange: [59600, 59999], serviceEntry: 2374, lengthM: 414.5, crew: 136, evacuation: 1500, maxWarp: 9.9,
     weapons: "Type XII phaser arrays; photon and quantum torpedo launchers; regenerative shields; ablative armor", auxiliaryCraft: "4 shuttlecraft",
@@ -84,7 +84,7 @@ export const ADDED_SHIPS: ShipClass[] = [
   },
   {
     id: "constellation", name: "Constellation", faction: "Federation", era: "TNG", type: "Star Cruiser", category: "light-cruiser", combatRole: "combat-capable",
-    tags: [], availability: "Uncommon", status: "Obsolescent",
+    tags: [], availability: "Rare", status: "Obsolescent",
     ratings: { firepower: 3, defense: 3, speed: 4, agility: 3, sensors: 5, science: 5, endurance: 6, logistics: 4, presence: 3 },
     registryRange: [2500, 9999], serviceEntry: 2285, lengthM: 310, crew: 300, evacuation: 1500, maxWarp: 9.0,
     weapons: "6× Type VIII phaser bank; 2× photon torpedo launcher", auxiliaryCraft: "4 shuttlecraft",
@@ -129,8 +129,8 @@ export const ADDED_SHIPS: ShipClass[] = [
 
   // ── Speculative (ASDB) ─────────────────────────────────
   {
-    id: "andromeda", name: "Andromeda", faction: "Federation", era: "TNG", type: "Light Explorer", category: "scout", combatRole: "combat-capable",
-    tags: ["scout"], availability: "Uncommon", status: "Second-line",
+    id: "andromeda", name: "Andromeda", faction: "Federation", era: "TNG", type: "Light Explorer", category: "light-cruiser", combatRole: "combat-capable",
+    tags: [], availability: "Uncommon", status: "Second-line",
     ratings: { firepower: 4, defense: 5, speed: 7, agility: 6, sensors: 7, science: 7, endurance: 7, logistics: 4, presence: 4 },
     registryRange: [66000, 66999], serviceEntry: 2364, lengthM: 349, crew: 289, evacuation: 1500, maxWarp: 9.5,
     weapons: "6× Type X phaser array; 2× photon torpedo launcher", auxiliaryCraft: "4 shuttlecraft",
@@ -152,8 +152,8 @@ export const ADDED_SHIPS: ShipClass[] = [
   },
   {
     id: "hokulea", name: "Hokule'a", faction: "Federation", era: "TNG", type: "Heavy Cruiser", category: "cruiser", combatRole: "combat-capable",
-    tags: [], availability: "Uncommon", status: "Second-line",
-    ratings: { firepower: 5, defense: 6, speed: 4, agility: 2, sensors: 5, science: 5, endurance: 6, logistics: 6, presence: 6 },
+    tags: [], availability: "Uncommon", status: "Obsolescent",
+    ratings: { firepower: 4, defense: 5, speed: 4, agility: 2, sensors: 5, science: 5, endurance: 6, logistics: 6, presence: 6 },
     registryRange: [15000, 19999], serviceEntry: 2305, lengthM: 542, crew: 650, evacuation: 5000, maxWarp: 9.1,
     weapons: "10× Type VIII phaser bank; 3× photon torpedo launcher", auxiliaryCraft: "8 shuttlecraft",
     summary: "An early 24th-century heavy cruiser built as an alternative to the Excelsior class: big, solid and slow.",
@@ -196,7 +196,7 @@ export const ADDED_SHIPS: ShipClass[] = [
   },
   {
     id: "renaissance", name: "Renaissance", faction: "Federation", era: "TNG", type: "Light Cruiser", category: "light-cruiser", combatRole: "combat-capable",
-    tags: [], availability: "Common", status: "Obsolescent",
+    tags: [], availability: "Uncommon", status: "Obsolescent",
     ratings: { firepower: 4, defense: 4, speed: 4, agility: 4, sensors: 5, science: 5, endurance: 5, logistics: 4, presence: 4 },
     registryRange: [40000, 45999], serviceEntry: 2305, lengthM: 330, crew: 240, evacuation: 1500, maxWarp: 9.0,
     weapons: "Type VIII phaser strips (2360s refit); 2× photon torpedo launcher", auxiliaryCraft: "4 shuttlecraft; survival and recovery vehicles on refitted ships",

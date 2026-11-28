@@ -37,6 +37,7 @@ export interface ShipClass {
   combatRole: CombatRole;
   tags: string[];
   availability: string;
+  /** Experimental: cutting-edge, beyond the best frontline ships. Then Frontline, Second-line, Obsolescent, Reserve. */
   status: string;
   ratings: Ratings;
   /** Range of NCC registry numbers this class is drawn from (roughly chronological; canon examples where they exist). */
@@ -64,9 +65,9 @@ export function isCombatVessel(c?: ShipClass): boolean {
   return !!c && c.combatRole !== "non-combat";
 }
 
-/** Heavy modern ship: a frontline combat vessel (combat-capable or warship) of cruiser size or larger. */
+/** Heavy modern ship: a frontline (or experimental) combat vessel (combat-capable or warship) of cruiser size or larger. */
 export function isHeavyModern(c?: ShipClass): boolean {
-  return !!c && c.status === "Frontline" && isCombatVessel(c) && (c.category === "cruiser" || c.category === "capital");
+  return !!c && (c.status === "Frontline" || c.status === "Experimental") && isCombatVessel(c) && (c.category === "cruiser" || c.category === "capital");
 }
 
 export function totalRating(s: ShipClass): number {

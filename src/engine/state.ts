@@ -322,22 +322,24 @@ export function needsJustification(rules: FleetRules, c: ShipClass): boolean {
 // ── Fleet requests and allocation ──────────────────────
 
 export const DEFAULT_CHANCE: Record<Availability, number> = {
-  Ubiquitous: 0.95, Common: 0.8, Uncommon: 0.5, Rare: 0.3, Unique: 0.1,
+  Ubiquitous: 0.95, Common: 0.8, Uncommon: 0.5, Rare: 0.3, "Ultra-rare": 0.05, Unique: 0.1,
 };
 /** Each extra ship of the same class is multiplied by this, once per copy already assigned. */
 export const DEFAULT_REPEAT: Record<Availability, number> = {
-  Ubiquitous: 1, Common: 0.85, Uncommon: 0.5, Rare: 0.15, Unique: 0.02,
+  Ubiquitous: 1, Common: 0.85, Uncommon: 0.5, Rare: 0.15, "Ultra-rare": 0, Unique: 0.02,
 };
 function repeatFactor(rules: FleetRules, c: ShipClass, copies: number): number {
   if (!copies) return 1;
   const f = { ...DEFAULT_REPEAT, ...(rules.allocation?.repeatFactor ?? {}) }[c.availability as Availability] ?? 0.5;
   return f ** copies;
 }
-const TIERS: Availability[] = ["Unique", "Rare", "Uncommon", "Common", "Ubiquitous"];
-const WEIGHT: Record<string, number> = { Ubiquitous: 5, Common: 4, Uncommon: 2, Rare: 1, Unique: 0.25 };
+const TIERS: Availability[] = ["Unique", "Ultra-rare", "Rare", "Uncommon", "Common", "Ubiquitous"];
+const WEIGHT: Record<string, number> = { Ubiquitous: 5, Common: 4, Uncommon: 2, Rare: 1, "Ultra-rare": 0.1, Unique: 0.25 };
 function sectorFactor(rules: FleetRules, c: ShipClass): number {
   const a = rules.allocation;
-  return (a?.statusFactor?.[c.status] ?? 1) * (a?.roleFactor?.[c.combatRole] ?? 1);
+  // An experimental ship is at least as scarce in a sector as a frontline one.
+  const status = a?.statusFactor?.[c.status] ?? (c.status === "Experimental" ? a?.statusFactor?.Frontline : undefined) ?? 1;
+  return status * (a?.roleFactor?.[c.combatRole] ?? 1);
 }
 
 /**
@@ -346,6 +348,8 @@ function sectorFactor(rules: FleetRules, c: ShipClass): number {
  */
 export function grantChance(rules: FleetRules, c: ShipClass, tierShift = 0, copies = 0): number {
   const chance = { ...DEFAULT_CHANCE, ...(rules.availabilityChance ?? {}) };
+  // Ultra-rare: no grade shift, no floor, and never a second one.
+  if (c.availability === "Ultra-rare") return copies ? 0 : Math.min(chance["Ultra-rare"], chance["Ultra-rare"] * sectorFactor(rules, c));
   const i = TIERS.indexOf(c.availability as Availability);
   const tier = TIERS[Math.max(0, Math.min(TIERS.length - 1, (i < 0 ? 2 : i) + tierShift))];
   const base = Math.max(0.05, Math.min(0.95, chance[tier] * sectorFactor(rules, c)));
@@ -413,7 +417,7 @@ export function allocateFleet(rules: FleetRules, req: FleetRequest, catalogue: S
         pick = others.find((c) => rand() < grantChance(rules, c, tierShift, copies[c.id] ?? 0));
         if (!pick) {
           const fb = catalogue.filter((c) => c.category === cat.fallbackCategory);
-          const boost = (c: ShipClass) => cat.fallbackStatusFactor?.[c.status] ?? 1;
+          const boost = (c: ShipClass) => cat.fallbackStatusFactor?.[c.status] ?? (c.status === "Experimental" ? cat.fallbackStatusFactor?.Frontline : undefined) ?? 1;
           if (fb.length) pick = weighted(fb, boost);
         }
       }

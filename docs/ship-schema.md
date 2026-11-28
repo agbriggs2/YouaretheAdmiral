@@ -7,7 +7,7 @@
   - **non-combat:** defensive armament only. It never counts as a combat vessel.
 - **Derived terms** (in `shipTypes.ts`):
   - **Combat vessel** = warship or combat-capable.
-  - **Heavy modern ship** = status Frontline, combat vessel (combat-capable or warship), and category cruiser or capital. Currently: Galaxy, Nebula, Akira, Sovereign, Prometheus.
+  - **Heavy modern ship** = status Frontline or Experimental, combat vessel (combat-capable or warship), and category cruiser or capital. Currently: Galaxy, Nebula, Akira, Sovereign, Prometheus.
 - **New tags:**
   - `heavy-combat` (Sovereign, Prometheus), for scenario bans such as Sector Omicron's;
   - `escort`, `medical`, `supply`, `multi-vector`.
@@ -15,6 +15,18 @@
 - **The catalogue has 33 classes:** the 13 from the spreadsheet, plus 20 added for Sector Omicron.
   - **Canon:** Centaur, Challenger, Constellation, Defiant, Intrepid, Norway, Nova, Olympic, Prometheus, Sovereign, Springfield.
   - **ASDB:** Andromeda, Deneva, Hokule'a, Korolev, Mediterranean, Merced, Renaissance, Sequoia, Yorkshire.
+- **New status `Experimental`:** cutting-edge technology, more advanced than the best frontline ships (currently only Prometheus). It counts as frontline wherever a rule asks for frontline ships, including "heavy modern".
+- **New availability `Ultra-rare`,** between Unique and Rare (currently only Prometheus). Getting one is a very rare occurrence; a second is never allocated, so two can only come from a scenario event. Its chance ignores the Q1 grade shift.
+
+  | Availability | Chance granted | Each extra copy |
+  |---|---|---|
+  | Unique | 10% | ×0.02 |
+  | Ultra-rare | 5%, before sector factors (2.4% in Sector Alpha's rules) | never |
+  | Rare | 30% | ×0.15 |
+  | Uncommon | 50% | ×0.5 |
+  | Common | 80% | ×0.85 |
+  | Ubiquitous | 95% | ×1 |
+- **Review edits from the ship database sheet:** Prometheus is Experimental and Ultra-rare; Hokule'a is Obsolescent, with firepower 4 and defense 5; Andromeda is a light cruiser; Constellation is Rare; Renaissance is Uncommon.
 - **`maxWarp` is the top speed a ship can hold for a journey,** not its rated burst maximum: Intrepid 9.8 (rated 9.975); Sovereign 9.8.
 - **Scenario year.** Classes whose `serviceEntry` falls after a scenario's year are never offered (for example, Prometheus, 2374, is excluded from Sector Alpha, 2372).
 
@@ -134,8 +146,8 @@ interface ShipClass {
 
 interface EraProfile {
   era: BalanceEra;
-  availability: "unique" | "rare" | "uncommon" | "common" | "ubiquitous";  // drives fleet allocation
-  status?: "frontline" | "second-line" | "obsolescent" | "reserve";
+  availability: "unique" | "ultra-rare" | "rare" | "uncommon" | "common" | "ubiquitous";  // drives fleet allocation
+  status?: "experimental" | "frontline" | "second-line" | "obsolescent" | "reserve";
   ratings: {
     firepower: Rating; defense: Rating; speed: Rating; agility: Rating; sensors: Rating;
     science: Rating; endurance: Rating;
@@ -152,9 +164,9 @@ interface EraProfile {
 |---|---|---|---|
 | capital | Sovereign | Galaxy, Ambassador | |
 | cruiser | Akira, Prometheus | Nebula, Excelsior, Challenger, Springfield, Hokule'a, Korolev | |
-| light-cruiser | | Steamrunner, Intrepid, Norway, Sequoia, Constellation, Centaur, Renaissance | |
+| light-cruiser | | Steamrunner, Intrepid, Norway, Sequoia, Andromeda, Constellation, Centaur, Renaissance | |
 | frigate | Defiant | Miranda, New Orleans, Saber, Merced | |
-| scout | | Cheyenne, Andromeda | |
+| scout | | Cheyenne | |
 | science | | | Oberth, Nova |
 | transport | | | Istanbul, Sydney, Olympic, Deneva, Mediterranean, Yorkshire |
 

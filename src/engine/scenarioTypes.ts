@@ -125,7 +125,8 @@ export interface PostureRule {
   hint: string;                  // what the player is told up front
 }
 
-export type Availability = "Unique" | "Rare" | "Uncommon" | "Common" | "Ubiquitous";
+/** Ultra-rare: rarer than Rare. One is a rare stroke of luck; a second is never allocated (only a scenario event can add one). */
+export type Availability = "Unique" | "Ultra-rare" | "Rare" | "Uncommon" | "Common" | "Ubiquitous";
 
 export interface FleetCategory {
   id: string;                    // matches ShipClass.category
