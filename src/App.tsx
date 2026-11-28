@@ -176,6 +176,7 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
   const waveSize = plan ? firstWaveSize(plan, state.fleet) : 0;
   const firstWave: string[] = (() => { try { return JSON.parse(state.answers["q1-waves"] || "[]"); } catch { return []; } })().filter((id: string) => state.fleet.some((f) => f.uid === id && !f.unavailable));
   const wavesOk = !plan || firstWave.length === waveSize;
+  const flagshipOk = !RULES.flagship || state.fleet.some((f) => f.uid === state.answers["q1-flagship"] && !f.unavailable);
   const toggleWave = (id: string) => setAnswer("q1-waves", JSON.stringify(firstWave.includes(id) ? firstWave.filter((x) => x !== id) : firstWave.length < waveSize ? [...firstWave, id] : firstWave));
   const continueToQ2 = () => {
     if (plan) setState((s) => ({ ...s, fleet: scheduleArrivals(s, plan, firstWave) }));
@@ -190,7 +191,7 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
 
   return (
     <div className="app">
-      <header className="band top">
+      <header className="band top" data-code={`47-${S.year}`}>
         <div className="top-inner">
           <p className="kicker">You're the Admiral <button type="button" className="btn ghost small menu-btn" onClick={onExit}>Main menu</button></p>
           <h1>{S.title}</h1>
@@ -236,7 +237,7 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
                     <tbody>
                       {S.factions.filter((f) => f.population).map((f) => (
                         <tr key={f.id}>
-                          <td><b>{f.name}</b><br /><span className="muted">{f.status === "applicant" ? "Petitioning to join" : f.status === "aligned" ? "Federation-aligned" : "Neutral"}</span></td>
+                          <td><b>{f.name}</b><br /><span className="muted">{f.status === "member" ? "Federation member" : f.status === "applicant" ? "Petitioning to join" : f.status === "aligned" ? "Federation-aligned" : "Neutral"}</span></td>
                           <td>{f.population}</td>
                           <td>{f.government}</td>
                           <td>{f.technology}</td>
@@ -327,6 +328,19 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
                   <h2><span className="step">4</span>Your assigned fleet</h2>
                   <p>Starfleet has assigned these ships. Name them if you like, then give each one a duty and a primary mission.</p>
                   <AssignedFleet fleet={state.fleet} byId={SHIPS_BY_ID} assignments={RULES.assignments} locked={false} onChange={(fleet) => setState((s) => ({ ...s, fleet }))} />
+                  {RULES.flagship && (
+                    <div className="waves">
+                      <h3 className="sub">Flagship</h3>
+                      <div className="orbit" role="radiogroup" aria-label="Flagship">
+                        {state.fleet.filter((f) => !f.unavailable).map((f) => (
+                          <label key={f.uid} className={`radio${state.answers["q1-flagship"] === f.uid ? " on" : ""}`}>
+                            <input type="radio" name="flagship" checked={state.answers["q1-flagship"] === f.uid} onChange={() => setAnswer("q1-flagship", f.uid)} />
+                            {f.name} <span className="muted">· {SHIPS_BY_ID[f.classId]?.name}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                   {plan && (
                     <div className="waves">
                       <h3 className="sub">Movement order</h3>
@@ -348,8 +362,10 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
                   <ul className="checklist">
                     <li className={dutyCheck.ok ? "ok" : ""}>{dutyCheck.label} <span className="muted">· {dutyCheck.detail}</span></li>
                     {plan && <li className={wavesOk ? "ok" : ""}>{plan.waves[0].label} chosen <span className="muted">· {firstWave.length} of {waveSize}</span></li>}
+                    {RULES.flagship && <li className={flagshipOk ? "ok" : ""}>Flagship chosen</li>}
                   </ul>
-                  <button type="button" className="btn primary" disabled={!dutyCheck.ok || !wavesOk} onClick={continueToQ2}>Continue to Question Two</button>
+                  <button type="button" className="btn primary" disabled={!dutyCheck.ok || !wavesOk || !flagshipOk || !S.stages[1]} onClick={continueToQ2}>Continue to Question Two</button>
+                  {!S.stages[1] && <p className="muted small-text">Question Two comes in the next build. Your answers are saved.</p>}
                 </section>
               )}
             </>
@@ -400,7 +416,7 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
                 <ul className="board">
                   {boardShips(state, SHIPS_BY_ID).map(({ ship: f, destroyed, reason }) => (
                     <li key={f.uid} className={destroyed ? "destroyed" : f.unavailable ? "unavailable" : f.condition === "damaged" ? "damaged" : undefined}>
-                      <span className="r-name">{f.name}{f.registry && <span className="reg"> {f.registry}</span>}{destroyed && <span className="tag lost">Destroyed</span>}{!destroyed && f.unavailable && <span className="tag off">Unavailable</span>}{!destroyed && !f.unavailable && f.condition === "damaged" && <span className="tag hurt">Damaged</span>}</span>
+                      <span className="r-name">{f.name}{f.registry && <span className="reg"> {f.registry}</span>}{destroyed && <span className="tag lost">Destroyed</span>}{!destroyed && state.answers["q1-flagship"] === f.uid && <span className="tag cmd">Flagship</span>}{!destroyed && f.unavailable && <span className="tag off">Unavailable</span>}{!destroyed && !f.unavailable && f.condition === "damaged" && <span className="tag hurt">Damaged</span>}</span>
                       <span className="muted">{SHIPS_BY_ID[f.classId]?.name} · Capt. {f.captain ?? "unassigned"}{!destroyed && f.commandedBy && <span className={`tag ${f.hostileControl ? "lost" : "cmd"}`}>{f.hostileControl ? `Seized: ${f.commandedBy}` : `Under ${f.commandedBy}`}</span>}</span>
                       <span className="r-pos">{destroyed ? reason : f.unavailable ? <><b>{(whereText(S, state, f).replace(/^Unavailable · ?/, "") || "until further notice").replace(/^./, (ch) => ch.toUpperCase())}</b> · {f.unavailable.reason}</> : <><b>{whereText(S, state, f)}</b>{f.task ? ` · ${f.task}` : ""}</>}</span>
                     </li>
@@ -444,7 +460,7 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
           {exportNote && <span className="muted small-text" role="status">{exportNote}</span>}
           {dev && <span className="badge dev">Testing tools on</span>}
         </span>
-        <p className="muted small-text">Adapted from "You're the Admiral!" on <a href={S.source?.url}>Star Trek Minutiae</a>. Personal fan project; not affiliated with Paramount or CBS.</p>
+        <p className="muted small-text">{S.source?.url ? <>Adapted from "You're the Admiral!" on <a href={S.source.url}>Star Trek Minutiae</a>.</> : <>Original scenario{S.source?.author ? ` by ${S.source.author}` : ""}, in the style of "You're the Admiral!".</>} Personal fan project; not affiliated with Paramount or CBS.</p>
         {confirmReset ? (
           <span className="reset-confirm">Start the scenario over? Your answers will be cleared. <button type="button" className="btn small danger" onClick={reset}>Start over</button> <button type="button" className="btn ghost small" onClick={() => setConfirmReset(false)}>Cancel</button></span>
         ) : (

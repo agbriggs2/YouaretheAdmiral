@@ -4,7 +4,7 @@ import type { ShipClass } from "../engine/shipTypes";
 import { isSingleOnly } from "../engine/shipTypes";
 import type { GameState, Transmission } from "../engine/state";
 import type { RequestLine } from "../engine/state";
-import { advanceClock, activeFactions, moveShips, allocateFleet, applyEffects, checkAssignments, conditionsMet, crewShips, grantChance, makeAvailable, makeUnavailable, readLines, standingChanges, standingLabel, uid } from "../engine/state";
+import { classesIn, advanceClock, activeFactions, moveShips, allocateFleet, applyEffects, checkAssignments, conditionsMet, crewShips, grantChance, makeAvailable, makeUnavailable, readLines, standingChanges, standingLabel, uid } from "../engine/state";
 import { saveUndo, readUndo, clearUndo } from "../engine/dev";
 import { AssignedFleet } from "./AssignedFleet";
 import { resolve, writeReview } from "../engine/gm";
@@ -85,7 +85,7 @@ function ReinforcementForm({ p, state, rules, catalogue, locked, setState }: { p
     <ol className="req-lines">
       {p.slots.map((slot) => {
         const l = lines.find((x) => x.id === slot.id)!;
-        const pool = catalogue.filter((c) => c.category === l.category);
+        const pool = classesIn(rules, l.category, catalogue);
         const usedElsewhere = new Set(lines.filter((x) => x.id !== l.id && x.preferredClassId).map((x) => x.preferredClassId));
         const inFleet = new Set(state.fleet.map((f) => f.classId));
         const blocked = (c: ShipClass) => usedElsewhere.has(c.id) ? " · already requested" : isSingleOnly(c) && inFleet.has(c.id) ? " · already in your fleet" : "";
@@ -382,7 +382,7 @@ export function StageView({ scenario, stage, state, byId, setState, onContinue, 
           <ul className="changes">
             {activeFactions(scenario, state).map((f) => <li key={f.id}>{f.name}: {standingLabel(state.standings[f.id] ?? 0)}</li>)}
           </ul>
-          <p className="muted small-text">{state.fleet.filter((f) => !f.unavailable).length} ships remain in the sector; {state.departed.length + state.fleet.filter((f) => f.unavailable).length} left your command or went out of action along the way. Sector Beta comes in a later build. Your game is saved.</p>
+          <p className="muted small-text">{state.fleet.filter((f) => !f.unavailable).length} ships remain in the sector; {state.departed.length + state.fleet.filter((f) => f.unavailable).length} left your command or went out of action along the way. Your game is saved.</p>
         </section>
       )}
       {allDone && isLast && (

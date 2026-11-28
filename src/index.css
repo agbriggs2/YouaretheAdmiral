@@ -283,7 +283,7 @@ h1, h2, h3, h4 { font-family: var(--lc-font); text-transform: uppercase; letter-
   font: 600 14px var(--lc-font); letter-spacing: 0.08em; color: #000; text-align: right;
 }
 .top::after {
-  content: "47-2372"; position: absolute; left: -116px; bottom: 30px; width: 108px;
+  content: attr(data-code); position: absolute; left: -116px; bottom: 30px; width: 108px;
   font: 600 14px var(--lc-font); color: #000; text-align: right;
 }
 .kicker { font-family: var(--lc-font); text-transform: uppercase; letter-spacing: 0.12em; color: var(--lc-lilac); opacity: 1; font-size: 17px; }

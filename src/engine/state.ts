@@ -322,6 +322,18 @@ export function locationName(s: Scenario, id?: string): string {
 
 export interface RuleCheck { label: string; ok: boolean; detail: string }
 
+/**
+ * The classes a fleet category offers: its explicit class list, or every class of that ShipClass
+ * category not claimed by another category's list; banned tags are never offered.
+ */
+export function classesIn(rules: FleetRules, catId: string, catalogue: ShipClass[]): ShipClass[] {
+  const banned = (c: ShipClass) => (rules.bannedTags ?? []).some((t) => c.tags.includes(t));
+  const cat = rules.categories.find((x) => x.id === catId);
+  if (cat?.classes) return cat.classes.map((id) => catalogue.find((c) => c.id === id)).filter((c): c is ShipClass => !!c && !banned(c));
+  const claimed = new Set(rules.categories.flatMap((x) => x.classes ?? []));
+  return catalogue.filter((c) => c.category === catId && !claimed.has(c.id) && !banned(c));
+}
+
 export function checkFleet(rules: FleetRules, fleet: FleetShip[], byId: Record<string, ShipClass>): RuleCheck[] {
   const classes = fleet.map((f) => byId[f.classId]).filter(Boolean);
   const checks: RuleCheck[] = [];
@@ -424,7 +436,16 @@ export function checkRequest(rules: FleetRules, req: FleetRequest, byId: Record<
     { label: `Up to ${rules.maxShips} ships`, ok: total > 0 && total <= rules.maxShips, detail: `${total} of ${rules.maxShips}` },
   ];
   for (const t of rules.tagLimits ?? []) checks.push({ label: t.label, ok: capital <= t.max, detail: `${capital} of at most ${t.max}` });
-  for (const r of rules.roleMinimums ?? []) checks.push({ label: r.label, ok: nonCombat >= r.min, detail: `${nonCombat} of at least ${r.min}` });
+  for (const r of rules.roleMinimums ?? []) {
+    const exact = rules.nonCombatMax === r.min;
+    checks.push({ label: r.label, ok: nonCombat >= r.min && (rules.nonCombatMax === undefined || nonCombat <= rules.nonCombatMax), detail: `${nonCombat} of ${exact ? "exactly" : "at least"} ${r.min}` });
+  }
+  for (const c of rules.categories.filter((x) => x.max !== undefined && !x.capital)) {
+    const n = req.lines.filter((l) => l.category === c.id).reduce((t, l) => t + l.count, 0);
+    const noun = c.label.toLowerCase();
+    const plural = c.max === 1 ? noun : /ship$/.test(noun) ? `${noun}s` : `${noun} ships`;
+    checks.push({ label: `At most ${c.max} ${plural}`, ok: n <= c.max!, detail: `${n} of at most ${c.max}` });
+  }
   const unexplained = req.lines.filter((l) => !l.purpose.trim());
   checks.push({ label: "Every request says what the ships are for", ok: req.lines.length > 0 && unexplained.length === 0, detail: unexplained.length ? `${unexplained.length} missing` : "Complete" });
   // Shown only when broken (e.g. a request saved before these rules): no class preferred twice, one ultra-rare or experimental ship per request.
@@ -457,7 +478,7 @@ export function allocateFleet(rules: FleetRules, req: FleetRequest, catalogue: S
   for (const e of existing) copies[e.classId] = (copies[e.classId] ?? 0) + 1;
   const prefsSeen = new Set<string>();
   for (const line of req.lines) {
-    const all = catalogue.filter((c) => c.category === line.category);
+    const all = classesIn(rules, line.category, catalogue);
     if (!all.length) continue;
     // A class can be the preference of only one request (the UI enforces this; older saves may not).
     const pref = line.preferredClassId && !prefsSeen.has(line.preferredClassId) ? all.find((c) => c.id === line.preferredClassId) : undefined;
@@ -482,7 +503,7 @@ export function allocateFleet(rules: FleetRules, req: FleetRequest, catalogue: S
         const others = pool.filter((c) => c.id !== pref?.id).sort(() => rand() - 0.5);
         pick = others.find((c) => rand() < grantChance(rules, c, tierShift, copies[c.id] ?? 0));
         if (!pick) {
-          const fb = catalogue.filter((c) => c.category === cat.fallbackCategory && c.status !== "Experimental");
+          const fb = classesIn(rules, cat.fallbackCategory, catalogue).filter((c) => c.status !== "Experimental");
           const boost = (c: ShipClass) => cat.fallbackStatusFactor?.[c.status] ?? (c.status === "Experimental" ? cat.fallbackStatusFactor?.Frontline : undefined) ?? 1;
           if (fb.length) pick = weighted(fb, boost);
         }

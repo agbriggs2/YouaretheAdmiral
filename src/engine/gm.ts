@@ -185,7 +185,7 @@ function campaignSoFar(s: Scenario, state: GameState, byId: ById): string {
   const priorities = (state.answers["q1-priorities"] ?? "").slice(0, 1200);
   return `THE CAMPAIGN SO FAR
 Admiral's stated priorities (from the first stage): ${priorities || "(none)"}
-Starbase: ${sb ? sb.name : "none"}${state.starbase.orbit ? `, ${state.starbase.orbit.replace("-", " ")}` : ""}.
+Starbase: ${sb ? sb.name : "none"}${state.starbase.orbit ? `, ${state.starbase.orbit.replace("-", " ")}` : ""}.${state.answers["q1-flagship"] ? `\nFlagship: ${state.fleet.find((f) => f.uid === state.answers["q1-flagship"])?.name ?? "(no longer in the fleet)"}.` : ""}
 Current fleet (only these ships exist; orders naming other ships cannot be carried out; ships marked UNAVAILABLE are the admiral's but can't act). Positions, journeys and travel times are exact and kept by the game: a ship can only act where it is, and a ship ordered elsewhere gets there no sooner than its travel time.${state.fleet.some((f) => f.commandedBy) ? `
 A ship COMMANDED BY someone else follows that commander, not the admiral. The admiral may ask the commander to move it or do something; the commander decides, in character, agreeing to reasonable requests and saying so. When the commander would move it (on a request, or on their own judgment as the scenario notes describe), give the move in shipUpdates, and have the commander give the admiral notice of it. A SEIZED ship cannot be moved by anyone's orders.` : ""}
 ${fleet || "(none)"}

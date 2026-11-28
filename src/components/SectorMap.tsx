@@ -23,13 +23,17 @@ export function SectorMap({ locations, art, title, starbase, focus, onPick, cont
   if (bottom - top < 420) { const grow = 420 - (bottom - top); top = Math.max(0, top - grow / 2); bottom = top + 420; }
   if (art?.regions?.length && top < 60) top = 0;
   const H = bottom - top;
+  // And the part across that holds something, at least as wide as it is tall.
+  const xs = [...placed.map((p) => p.x), ...(art?.nebulae ?? []).flatMap((n) => [(n.x - n.rx) * PX, (n.x + n.rx) * PX])];
+  let left = Math.max(0, Math.min(...xs, W) - 120), right = Math.min(W, Math.max(...xs, 0) + 150);
+  if (right - left < H) { const grow = H - (right - left); left = Math.max(0, left - grow / 2); right = Math.min(W, left + H); left = Math.max(0, right - H); }
   const at = (id: string) => placed.find((p) => p.l.id === id);
   const sb = at(starbase.locationId);
   const sbPos = sb
     ? starbase.orbit === "star-orbit" ? { x: sb.x - 26, y: sb.y - 22 } : starbase.orbit === "planet-orbit" ? { x: sb.x + 22, y: sb.y - 18 } : { x: sb.x + 4, y: sb.y - 26 }
     : null;
   return (
-    <svg viewBox={`0 ${top} ${W} ${H}`} role="img" aria-label={`Schematic map of ${title}`} className="map">
+    <svg viewBox={`${left} ${top} ${right - left} ${H}`} role="img" aria-label={`Schematic map of ${title}`} className="map">
       <defs>
         <radialGradient id="neb" cx="45%" cy="45%" r="60%">
           <stop offset="0%" stopColor="var(--nebula)" stopOpacity="0.55" />
@@ -44,12 +48,12 @@ export function SectorMap({ locations, art, title, starbase, focus, onPick, cont
           <path d="M40 0H0V40" fill="none" stroke="var(--grid)" strokeWidth="1" />
         </pattern>
       </defs>
-      <rect y={top} width={W} height={H} fill="url(#grid)" pointerEvents="none" />
+      <rect x={left} y={top} width={right - left} height={H} fill="url(#grid)" pointerEvents="none" />
       {(art?.regions ?? []).map((r, i) => (
         <g key={i} pointerEvents="none">
           {r.fill && <path d={r.fill} fill="var(--hostile-field)" />}
           {r.edge && <path d={r.edge} fill="none" stroke="var(--accent)" strokeWidth="1.5" strokeDasharray="6 6" />}
-          {r.label && r.labelAt && <text x={r.labelAt[0]} y={r.labelAt[1]} textAnchor="end" className="map-region">{r.label}</text>}
+          {r.label && r.labelAt && <text x={Math.min(r.labelAt[0], right - 12)} y={Math.max(r.labelAt[1], top + 30)} textAnchor="end" className="map-region">{r.label}</text>}
         </g>
       ))}
       {(art?.nebulae ?? []).map((n, i) => <ellipse key={i} cx={n.x * PX} cy={n.y * PX} rx={n.rx * PX} ry={n.ry * PX} fill="url(#neb)" pointerEvents="none" />)}

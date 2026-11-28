@@ -2,7 +2,7 @@ import type { FleetRules } from "../engine/scenarioTypes";
 import type { ShipClass } from "../engine/shipTypes";
 import { RATING_KEYS, isSingleOnly } from "../engine/shipTypes";
 import type { FleetRequest as Req, RequestLine } from "../engine/state";
-import { grantChance, uid } from "../engine/state";
+import { classesIn, grantChance, uid } from "../engine/state";
 
 interface Props {
   rules: FleetRules;
@@ -36,10 +36,14 @@ export function FleetRequest({ rules, catalogue, request, locked, onChange }: Pr
       <ol className="req-lines">
         {request.lines.map((l) => {
           const cat = rules.categories.find((c) => c.id === l.category);
-          const pool = catalogue.filter((c) => c.category === l.category);
+          const pool = classesIn(rules, l.category, catalogue);
           const prefClass = pool.find((c) => c.id === l.preferredClassId);
           const single = isSingleOnly(prefClass);
-          const maxHere = cat?.capital || single ? 1 : l.count + Math.max(0, left);
+          const inCat = request.lines.filter((x) => x.category === l.category).reduce((t, x) => t + x.count, 0);
+          const catRoom = cat?.max !== undefined ? l.count + Math.max(0, cat.max - inCat) : Infinity;
+          const ncIn = request.lines.filter((x) => rules.categories.find((c) => c.id === x.category)?.nonCombat).reduce((t, x) => t + x.count, 0);
+          const ncRoom = cat?.nonCombat && rules.nonCombatMax !== undefined ? l.count + Math.max(0, rules.nonCombatMax - ncIn) : Infinity;
+          const maxHere = cat?.capital || single ? 1 : Math.min(l.count + Math.max(0, left), catRoom, ncRoom);
           const usedElsewhere = new Set(request.lines.filter((x) => x.id !== l.id && x.preferredClassId).map((x) => x.preferredClassId));
           return (
             <li key={l.id} className="req-line">
@@ -89,8 +93,11 @@ export function FleetRequest({ rules, catalogue, request, locked, onChange }: Pr
         <div className="add-cats">
           {rules.categories.map((c) => {
             const capitalTaken = c.capital && request.lines.some((l) => rules.categories.find((x) => x.id === l.category)?.capital);
+            const full = c.max !== undefined && request.lines.filter((l) => l.category === c.id).reduce((t, l) => t + l.count, 0) >= c.max;
+            const nonCombatFull = c.nonCombat && rules.nonCombatMax !== undefined && request.lines.filter((l) => rules.categories.find((x) => x.id === l.category)?.nonCombat).reduce((t, l) => t + l.count, 0) >= rules.nonCombatMax;
+            if (!classesIn(rules, c.id, catalogue).length) return null;
             return (
-              <button key={c.id} type="button" className="btn small" disabled={left <= 0 || capitalTaken} onClick={() => addLine(c.id)} title={c.description}>
+              <button key={c.id} type="button" className="btn small" disabled={left <= 0 || capitalTaken || full || nonCombatFull} onClick={() => addLine(c.id)} title={c.description}>
                 + {c.label}
               </button>
             );
@@ -105,7 +112,7 @@ export function FleetRequest({ rules, catalogue, request, locked, onChange }: Pr
           <div key={cat.id} className="ref-cat">
             <h4>{cat.label}</h4>
             <ul className="catalogue">
-              {catalogue.filter((c) => c.category === cat.id).map((c) => (
+              {classesIn(rules, cat.id, catalogue).map((c) => (
                 <li key={c.id} className="class-card">
                   <div className="class-head">
                     <div><strong>{c.name}</strong><span className="muted"> {c.type}</span></div>

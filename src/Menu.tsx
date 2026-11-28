@@ -11,7 +11,7 @@ function statusOf(entry: ScenarioEntry, g: GameState | null): Status {
   const s = entry.scenario;
   if (!s || !g || !g.transmissions?.length) return { kind: "new" };
   const last = s.stages[s.stages.length - 1];
-  const lastDone = g.stageIndex === s.stages.length - 1 && (last.events ?? []).every((e) => g.submitted?.[`${last.id}:${e.id}`]);
+  const lastDone = g.stageIndex === s.stages.length - 1 && !!last.events?.length && last.events.every((e) => g.submitted?.[`${last.id}:${e.id}`]);
   if (g.review || lastDone) return { kind: "complete" };
   return { kind: "progress", where: s.stages[g.stageIndex]?.title ?? "" };
 }
@@ -28,7 +28,7 @@ export function Menu({ onPlay }: { onPlay: (id: string) => void }) {
 
   return (
     <div className="app menu">
-      <header className="band top">
+      <header className="band top" data-code="47-0000">
         <div className="top-inner">
           <p className="kicker">Starfleet Command · Sector assignments</p>
           <h1>You're the Admiral</h1>

@@ -129,6 +129,12 @@ export interface FleetRules {
   maxShips: number;
   /** When the assigned ships actually arrive. Absent: all are at the starbase at once. */
   arrival?: ArrivalPlan;
+  /** Classes with any of these tags can't be requested or sent at all (e.g. "heavy-combat"). */
+  bannedTags?: string[];
+  /** At most this many ships from non-combat categories (with roleMinimums, an exact number). */
+  nonCombatMax?: number;
+  /** Ask the admiral to name a flagship once the ships are assigned. */
+  flagship?: boolean;
   tagLimits?: { tag: string; max: number; label: string }[];
   roleMinimums?: { combatRole: CombatRole; min: number; label: string }[];
   justificationRequired?: ("capital" | "non-combat" | "all")[];
@@ -189,6 +195,13 @@ export interface FleetCategory {
   description: string;
   nonCombat?: boolean;           // counts toward the non-combat minimum
   capital?: boolean;             // counts toward the capital limit
+  /** At most this many ships may be requested in this category. */
+  max?: number;
+  /**
+   * The classes in this category, when it isn't simply ShipClass.category (e.g. "Large explorer":
+   * Galaxy, Nebula, Ambassador). A class listed here belongs only to this category.
+   */
+  classes?: string[];
   /**
    * For scarce categories: if the preferred class misses, other classes in this
    * category must each win their own grant roll; failing that, Starfleet sends

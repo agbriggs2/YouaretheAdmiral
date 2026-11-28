@@ -1,6 +1,7 @@
 import type { Scenario } from "../engine/scenarioTypes";
 import { sectorAlpha } from "./sectorAlpha";
 import { engineTest } from "./engineTest";
+import { sectorOmicron } from "./sectorOmicron";
 
 /** Every scenario the menu offers, in play order. One without a `scenario` isn't built yet. */
 export interface ScenarioEntry {
@@ -22,6 +23,14 @@ export const SCENARIOS: ScenarioEntry[] = [
     complexity: "Low",
     blurb: "Take command of a quiet frontier sector of three worlds: Tekanan III, still recovering from an invasion; Lysara, seven nations under a single crown; and isolationist Kestu IX. Beyond the border, the power that once attacked Tekanan has been silent for decades.",
     scenario: sectorAlpha,
+  },
+  {
+    id: sectorOmicron.id,
+    title: sectorOmicron.title,
+    year: sectorOmicron.year,
+    complexity: "Medium",
+    blurb: "A border sector still recovering from the Dominion War. D'Noth, a new Federation member, depends on trade; Hrattoria and Torven II have only just stopped fighting; and the small colony on Miriam's World wants to be left alone. Your ships arrive in waves, timing matters, and how it ends depends on what you decide.",
+    scenario: sectorOmicron,
   },
   {
     id: "sector-beta",
