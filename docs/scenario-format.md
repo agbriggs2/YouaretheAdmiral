@@ -1,4 +1,4 @@
-# Scenario Format — v0.7
+# Scenario Format — v0.8
 
 ## Principles
 - **Scenarios are authored, not improvised.** During play the AI GM reads the player's orders, picks one of the authored **outcomes** for each event, applies that outcome's **effects**, and writes in-character replies.
@@ -37,28 +37,28 @@ The player doesn't pick exact ships. They describe what the fleet must do and re
 
 ### How a slot is filled
 - A **preferred class** is granted with a chance built from three things:
-  - **Availability:** Ubiquitous 95%, Common 80%, Uncommon 50%, Rare 30%, Unique 10% (a scenario can override).
+  - **Availability:** Ubiquitous 95%, Common 80%, Uncommon 50%, Rare 30%, Ultra-rare 5%, Unique 10% (a scenario can override). Ultra-rare and Experimental classes have their own rules: see the ship schema.
   - **The grade:** the scenario maps each review outcome to a shift in availability tiers. In Sector Alpha, a commended plan treats classes one tier more available (Uncommon odds become Common odds); a plan approved with concerns, one tier less.
-  - **Sector factors:** multipliers by the class's **status** (Frontline, Second-line, Obsolescent, Reserve) and **combat role** (primary, secondary, none).
+  - **Sector factors:** multipliers by the class's **status** (Experimental, Frontline, Second-line, Obsolescent, Reserve) and **combat role** (warship, combat-capable, non-combat).
   The result is capped between 5% and 95%.
   - **Repeats:** each ship of the same class already assigned multiplies the chance again: Ubiquitous ×1, Common ×0.85, Uncommon ×0.5, Rare ×0.15, Unique ×0.02 per copy (a scenario can override, e.g. a high-stakes scenario where two Galaxies are plausible).
 - Otherwise Starfleet sends another class from the same category, chosen at random, weighted by availability (Ubiquitous 5, Common 4, Uncommon 2, Rare 1, Unique 0.25) times the same sector and repeat factors, so substitutes tend to vary.
 - Every requested slot is filled.
 
 ### Posture rule
-A scenario can set a limit on front-line warships (ships with combat role "primary"). If the assigned fleet exceeds it, the rule's effects apply (e.g. standing changes) and the GM is told how characters react. The player is given a plain-language hint up front, not the number.
+A scenario can set a limit on warships (ships with combat role "warship"). If the assigned fleet exceeds it, the rule's effects apply (e.g. standing changes) and the GM is told how characters react. The player is given a plain-language hint up front, not the number.
 
 ### Sector Alpha settings
 | Setting | Value |
 |---|---|
 | Status factors | Frontline ×0.6, Second-line ×1, Obsolescent ×1.25, Reserve ×1 |
-| Combat-role factors | Primary ×0.8, Secondary ×1, Non-combat ×1.1 |
+| Combat-role factors | Warship ×0.8, Combat-capable ×1, Non-combat ×1.1 |
 | Grade shift | Commended +1 tier, Approved 0, Approved with concerns −1 tier |
-| Posture | More than 4 primary-combat ships: Tekanan −1, Kestu −1 |
+| Posture | Two or more warships: Tekanan −1, Kestu −1 |
 
 Repeat example (approved plan): Istanbul 33% → 16.5% → 8%; Galaxy 14% → 2% → 0.3%; Miranda 95% → 81% → 69%; Oberth stays at 95%.
 
-Resulting odds of getting a first preferred class (approved / commended / concerns): Galaxy, Nebula and Akira 14% / 24% / 5%; Ambassador 24% / 40% / 8%; Excelsior 80% / 95% / 50%; New Orleans 40% / 64% / 24%; Saber 38% / 46% / 24%; Miranda 95% / 95% / 63%.
+These odds were worked out before the v0.7 ship schema recast the combat roles, so they may have shifted since.
 
 The grading criteria also count balance: a warship-heavy request is graded down in Sector Alpha.
 
@@ -104,8 +104,41 @@ Map scale: the map spans the full 20 light-years across, with every location on 
 
 The timeline was checked against these distances: a ship sent from Tekanan III to Lysara at cruise during the Question Three alert arrives just before the "week later" scene; the Kestu fleet, leaving home two days before the Queen's death, reaches Lysaran orbit about three days after it; and in Question Four, ships at Tekanan III can reach Lysara before the battle only at high warp.
 
+## Branching, command and battles (v0.8)
+Added for Sector Omicron. The test scenario "Engine test" (shown in the menu only while testing tools are on) uses each of these.
+
+- **Staggered arrival** (`fleet.arrival`). Starfleet can hold ships back: the largest ship, or a non-combat ship. Each held ship arrives at its own place and time. The player then picks the first wave from the rest, as part of Question One, and the others follow in later waves. Every ship arrives from outside the sector on a timed route, can't be redirected until it arrives, and can't be picked in a ship-choice prompt until then.
+- **Ships under someone else's command.**
+  - `set-command` hands ships to another commander (an ambassador) or back to the admiral (`null`). The GM moves such a ship as its commander would, giving notice in character; the admiral can only ask.
+  - With `hostile: true` the ship is seized: no one's orders move it, only the scenario's.
+  - A ship under someone else's command never counts toward the admiral's forces.
+- **New effects:**
+  - `tag-ship` marks ships so later effects can find them; ship-choice answers can be selected with `{ choice: promptId }`, and tagged ships with `{ tagged: tag }`.
+  - `move-ship` sends ships on a timed journey (destination, speed, task), the same as a GM order.
+- **New conditions:**
+  - `{ flag, notEquals }`.
+  - `{ combatVesselsAt, atLeast?, atMost? }`: warships and combat-capable ships under the admiral's command that have arrived at a place (not in transit).
+  - `{ heavyModernAt, present }`: whether a heavy modern ship is at a place (see the ship schema for the definition).
+- **Choices drive branches.** A choice prompt with a `flag` stores the chosen option's id in that flag when sent, for later conditions.
+- **Branching scenes** (`variants`).
+  - When the scene opens, after the clock has moved to its time, the first variant whose conditions hold is chosen and kept. Later changes, such as ships moving after the reply, don't switch it.
+  - A variant can replace the scene's title, sender, text, prompts, outcomes, facts and GM notes, and add entry effects.
+  - Order variants from most to least specific: the first match wins, so the last can be a catch-all with no conditions.
+  - Branches that run across several scenes use ordinary event `conditions` on flags set by outcomes.
+- **After-effects** (`afterEffects`) apply after the reply, whichever outcome is chosen. For example: hand the chosen ship to the ambassador.
+- **Facts** (`facts`) are worked out from the board when a scene opens. They are shown to the admiral in a Status panel and to the GM as exact:
+  - `forces`: the admiral's ships at a place, how many are combat vessels, any heavy modern ships, and ships there under someone else's command;
+  - `evacuation`: evacuation capacity at a place, against the number to be lifted;
+  - `reach`: each ship's time to a place at cruise and at maximum, and whether it can arrive in time.
+- **Battles.** An outcome with `losses: { at, maxDestroyed }` is a battle. The GM judges the fight against the authored outcomes and names the Starfleet ships destroyed or damaged. The engine applies losses only to ships actually at that place, and caps them: any destroyed beyond the cap become damaged. Losses are applied before the GM's ship moves.
+- **Tracked contacts** (`contacts`). Foreign forces with timed legs between locations. While visible (from a time onward, and while their conditions hold), they show on the board and the map with their arrival times, and the GM gets them as exact.
+- **Map art** (`setting.map`). The schematic map is drawn from each location's coordinates (34 px per light-year), plus the scenario's own scenery: shaded regions and border edges, nebulae, trade lanes, labels and extra stars.
+
 ## Schema (TypeScript)
+The authoritative schema is `src/engine/scenarioTypes.ts` in the repo. As of v0.8:
+
 ```ts
+import type { CombatRole } from "./shipTypes";
 /**
  * Scenario format, v0.1
  *
@@ -136,14 +169,33 @@ export interface Scenario {
   stages: Stage[];
   checkpoints?: Checkpoint[];
   gm: GmGuidance;
-  cast?: CastEntry[];            // named people and places, listed once their scene opens
-  debrief?: { from: string; gmNotes?: string };  // who writes the end-of-sector review
+  /** Named people and places, each listed in Who's who once its scene opens. */
+  cast?: CastEntry[];
+  /** Who writes the end-of-sector review, and what to weigh. */
+  debrief?: { from: string; gmNotes?: string };
+  /** Other powers' fleets the admiral can track: shown on the board and given to the GM while visible. */
+  contacts?: Contact[];
+}
+
+/**
+ * A foreign force on the move. Its position is worked out from its legs and the clock;
+ * it shows on the board from `visibleFrom` (hours since the posting began) while its conditions hold.
+ */
+export interface Contact {
+  id: string;
+  name: string;                  // "Hrattorian task force"
+  factionId?: string;
+  description: string;           // "2 Hrotai, 4 Hrellis and troop transports"
+  legs: { from: string; to: string; departAt: number; arriveAt: number }[];  // location ids; hours since the posting began
+  visibleFrom: number;
+  visibleUntil?: number;
+  conditions?: Condition[];
 }
 
 export interface CastEntry {
   name: string;
   role: string;
-  group?: string;                // "People" (default), "Places", "Lysaran nations"…
+  group?: string;                // "People" (default), "Lysaran nations"…
   introducedIn: string;          // a stage id, or a scene key "q3:q3-alert"
 }
 
@@ -152,7 +204,26 @@ export interface CastEntry {
 export interface Setting {
   overview: string;
   assumptions: string[];         // facts the player is told up front
-  map?: { imageUrl?: string; caption?: string };
+  map?: MapArt;
+}
+
+/**
+ * How the schematic map is drawn. Locations are placed from their coords (34 px per light-year,
+ * x to the right, y downward on screen); this adds the scenery. Path strings are in those pixels.
+ */
+export interface MapArt {
+  imageUrl?: string;
+  caption?: string;
+  /** Shaded areas and their edges, e.g. space beyond a border. */
+  regions?: { fill?: string; edge?: string; label?: string; labelAt?: [number, number] }[];
+  /** Nebula clouds: centre and radii in light-years. */
+  nebulae?: { x: number; y: number; rx: number; ry: number }[];
+  /** Trade lanes: chains of location ids. */
+  lanes?: string[][];
+  /** Label text and placement per location id. */
+  labels?: Record<string, { short?: string; position?: "above" | "below" | "right" | "left" }>;
+  /** Extra stars (e.g. a binary companion): centre in light-years, radius in pixels. */
+  stars?: { x: number; y: number; r: number; opacity?: number }[];
 }
 
 export interface Faction {
@@ -166,7 +237,8 @@ export interface Faction {
   resources?: string;
   traits?: string[];             // what the GM should know about how they behave
   startingStanding: number;      // -3 (hostile) … +3 (close ally)
-  retiredBy?: string;            // drops out of standings once this secret is revealed
+  /** Drops out of standings once this secret is revealed (e.g. a power found to be extinct). */
+  retiredBy?: string;
 }
 
 export interface ForceEntry {
@@ -182,7 +254,8 @@ export interface Location {
   factionId?: string;
   description?: string;
   starbaseOptions?: ("planet-orbit" | "star-orbit" | "open-space")[];
-  coords?: { x: number; y: number; z?: number };   // light-years, 0–20 on each axis; z defaults to 10
+  /** Position in the sector, in light-years: 0–20 on each axis (a sector is a 20-ly cube). z defaults to 10, the mid-plane. */
+  coords?: { x: number; y: number; z?: number };
 }
 
 // ── Player resources ───────────────────────────────────
@@ -194,8 +267,10 @@ export interface Resources {
 
 export interface FleetRules {
   maxShips: number;
+  /** When the assigned ships actually arrive. Absent: all are at the starbase at once. */
+  arrival?: ArrivalPlan;
   tagLimits?: { tag: string; max: number; label: string }[];
-  roleMinimums?: { combatRole: "primary" | "secondary" | "none"; min: number; label: string }[];
+  roleMinimums?: { combatRole: CombatRole; min: number; label: string }[];
   justificationRequired?: ("capital" | "non-combat" | "all")[];
   assignments: string[];         // duty categories the player assigns ships to
   categories: FleetCategory[];   // what the player can request
@@ -211,7 +286,7 @@ export interface FleetRules {
  */
 export interface AllocationFactors {
   statusFactor?: Record<string, number>;          // by ShipClass status: "Frontline", "Second-line"…
-  roleFactor?: Partial<Record<"primary" | "secondary" | "none", number>>;
+  roleFactor?: Partial<Record<CombatRole, number>>;
   /** Availability tiers to shift preferred-class odds by, keyed by the review outcome id. */
   gradeTierShift?: Record<string, number>;
   /** Multiplier applied for each ship of the same class already assigned. Overrides engine defaults. */
@@ -221,14 +296,26 @@ export interface AllocationFactors {
 
 /** Consequences when the assigned fleet carries too many front-line warships. */
 export interface PostureRule {
-  maxPrimaryCombat: number;      // more ships with combatRole "primary" than this triggers it
+  maxWarships: number;           // more warships than this triggers it
   flag: string;
   effects: Effect[];
   gmNote: string;                // how characters should react
   hint: string;                  // what the player is told up front
 }
 
-export type Availability = "Unique" | "Rare" | "Uncommon" | "Common" | "Ubiquitous";
+/**
+ * Staggered arrival. Held-back ships are picked first; the player then chooses which
+ * of the rest come in the first wave, and the others follow in later waves.
+ */
+export interface ArrivalPlan {
+  from: string;                  // "Starbase 14": shown in each arriving ship's task
+  holdBack?: { pick: "largest" | "non-combat"; reason: string; arriveAt: number; at?: string; task?: string }[];  // arriveAt: hours; at: a location id (default the starbase)
+  waves: { size?: number; arriveAt: number; label: string }[];   // the last wave takes whatever remains
+  prompt: string;                // shown above the wave choice
+}
+
+/** Ultra-rare: rarer than Rare. One is a rare stroke of luck; a second is never allocated (only a scenario event can add one). */
+export type Availability = "Unique" | "Ultra-rare" | "Rare" | "Uncommon" | "Common" | "Ubiquitous";
 
 export interface FleetCategory {
   id: string;                    // matches ShipClass.category
@@ -253,14 +340,16 @@ export interface Secret {
   id: string;
   truth: string;
   coverStory?: string;           // what characters believe until revealed
-  introducedIn?: string;         // scene that introduces it ("q2:q2-probe"); unknown to the GM before then
+  /** The scene that introduces it ("q2:q2-probe"); until that scene opens, the GM isn't told. */
+  introducedIn?: string;
 }
 
 // ── Stages, prompts and events ─────────────────────────
 
 export interface Stage {
+  /** When the stage opens, in days since the posting began. Scenes inside it are timed from here. */
+  atDay?: number;
   id: string;                    // "q1"
-  atDay?: number;                // when the stage opens, days since the posting began
   title: string;                 // "Question One: Taking Command"
   briefing: string;              // shown when the stage opens
   prompts?: Prompt[];            // things the player must answer in this stage
@@ -283,31 +372,73 @@ export type Prompt =
   | { id: string; kind: "fleet-builder"; text: string; mode: "initial" | "add"; addRules?: AddRules }
   | { id: string; kind: "fleet-request"; text: string }
   | { id: string; kind: "starbase-placement"; text: string }
-  | { id: string; kind: "choice"; text: string; options: { id: string; label: string }[] }
+  /** flag: once sent, the chosen option's id is stored in this flag, for conditions. */
+  | { id: string; kind: "choice"; text: string; options: { id: string; label: string }[]; flag?: string }
+  /** Request specific reinforcements; the engine allocates them like the opening fleet. */
   | { id: string; kind: "reinforcement"; text: string; slots: ReinforcementSlot[]; arrivesInHours?: number }
-  | { id: string; kind: "ship-choice"; text: string };   // pick one ship from the current fleet
+  /** Pick one ship from the player's current fleet. */
+  | { id: string; kind: "ship-choice"; text: string };
 
-export interface ReinforcementSlot { id: string; label: string; categories: string[]; count: number; }
+export interface ReinforcementSlot {
+  id: string;
+  label: string;                 // "One combat ship"
+  categories: string[];          // categories the player may choose from
+  count: number;
+}
 
 export interface AddRules {
-  ships: { count: number; combatRole?: "primary" | "secondary" | "none"; tag?: string; label: string }[];
+  ships: { count: number; combatRole?: CombatRole; tag?: string; label: string }[];
 }
 
 export interface GameEvent {
   id: string;
-  atHours?: number;              // when the scene happens, hours after its stage opens
+  /** When the scene happens, in hours after its stage opens. The player isn't necessarily told. */
+  atHours?: number;
   title: string;
   conditions?: Condition[];      // empty or absent = always happens
   from?: string;                 // who delivers it: "Starfleet Command", "Lysaran Court"…
-  text: string;                  // what the player is told; {lost} = ships removed by onEnter
+  text: string;                  // what the player is told; {lost} = ships removed by this event's onEnter
   onEnter?: Effect[];            // effects applied before the player responds
   prompts: Prompt[];             // usually one free-text order prompt
   outcomes: Outcome[];
   defaultOutcomeId: string;      // used if the GM can't decide
   gmNotes?: string;              // private direction for the GM
-  conditionalNotes?: { conditions: Condition[]; note: string }[];  // GM notes that apply only when conditions hold
-  recall?: { promptId: string; label: string }[];  // earlier answers shown to the GM, for continuity
+  /** Extra GM notes that apply only when their conditions are met (no branching). */
+  conditionalNotes?: { conditions: Condition[]; note: string }[];
+  /** Earlier answers the GM is shown for this scene, for continuity only. */
+  recall?: { promptId: string; label: string }[];
+  /**
+   * Branching versions of the scene. When it opens, the first variant whose conditions hold
+   * is chosen and kept; its fields replace the event's own. None matching: the event as written.
+   */
+  variants?: EventVariant[];
+  /** Effects applied after the reply, whichever outcome was chosen. */
+  afterEffects?: Effect[];
+  /** Facts the game works out when the scene opens, shown to the admiral and the GM. */
+  facts?: Fact[];
 }
+
+export interface EventVariant {
+  id: string;
+  conditions: Condition[];
+  title?: string;
+  from?: string;
+  text?: string;
+  prompts?: Prompt[];
+  outcomes?: Outcome[];
+  defaultOutcomeId?: string;
+  gmNotes?: string;
+  facts?: Fact[];
+  onEnter?: Effect[];
+}
+
+export type Fact =
+  /** Starfleet ships at a place right now (arrived, not in transit), with combat vessels counted. */
+  | { kind: "forces"; at: string }
+  /** Evacuation capacity of the ships at a place, against what is needed. */
+  | { kind: "evacuation"; at: string; need: number }
+  /** Which ships could reach a place within so many hours, at cruise or at maximum. */
+  | { kind: "reach"; at: string; withinHours: number };
 
 export interface Outcome {
   id: string;
@@ -315,6 +446,8 @@ export interface Outcome {
   criteria: string;              // for the GM: which player responses fall here
   effects?: Effect[];
   reactions?: string;            // how characters should react (GM direction)
+  /** A battle: the GM names which Starfleet ships at this place are destroyed or damaged, at most this many destroyed. */
+  losses?: { at: string; maxDestroyed: number };
 }
 
 // ── Effects and conditions ─────────────────────────────
@@ -322,18 +455,31 @@ export interface Outcome {
 export type Effect =
   | { type: "set-flag"; flag: string; value: string | number | boolean }
   | { type: "adjust-standing"; factionId: string; delta: number }
-  | { type: "remove-ships"; selector: ShipSelector; count: number; reason: string }
+  | { type: "remove-ships"; selector: ShipSelector; count: number; reason: string; fate?: "destroyed" | "reassigned" }
   | { type: "reveal"; secretId: string }
-  | { type: "log"; text: string };
+  | { type: "log"; text: string }
+  /** Mark ships so later effects and conditions can find them, e.g. the ambassador's courier. */
+  | { type: "tag-ship"; selector: ShipSelector; tag: string }
+  /** Put ships under someone else's command (null: back under the admiral). hostile: seized, and not Starfleet's to move. */
+  | { type: "set-command"; selector: ShipSelector; commandedBy: string | null; hostile?: boolean }
+  /** The scenario moves ships: a timed journey like any other. */
+  | { type: "move-ship"; selector: ShipSelector; to: string; speed?: string | number; task: string };
 
 export type ShipSelector =
   | "strongest"                  // highest total rating (ties: longer hull)
   | "weakest-combat"
   | { assignment: string }       // e.g. ships the player assigned to "patrol"
-  | { addedIn: string };         // ships added by a given prompt id
+  | { addedIn: string }          // ships added by a given prompt id
+  | { tagged: string }           // ships marked with tag-ship
+  | { choice: string };          // the ship picked in a ship-choice prompt
 
 export type Condition =
   | { flag: string; equals: string | number | boolean }
+  | { flag: string; notEquals: string | number | boolean }
+  /** Combat vessels (warships and combat-capable ships) under the admiral's command at a place, not in transit. */
+  | { combatVesselsAt: string; atLeast?: number; atMost?: number }
+  /** Whether a heavy modern ship under the admiral's command is at a place. */
+  | { heavyModernAt: string; present: boolean }
   | { standing: string; atLeast?: number; atMost?: number }
   | { fleetHasTag: string };
 
@@ -357,6 +503,7 @@ export interface GmGuidance {
   tone: string;
   improvisation: string;         // what the GM may and may not invent
   sampleAnswer?: { url: string; note: string };
-  notes?: (string | { text: string; fromStage: string })[];  // fromStage: applies from that stage on
+  /** A plain note applies throughout; one with fromStage applies from that stage on, so it can't give away what's coming. */
+  notes?: (string | { text: string; fromStage: string })[];
 }
 ```
