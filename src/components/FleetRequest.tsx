@@ -1,6 +1,6 @@
 import type { FleetRules } from "../engine/scenarioTypes";
 import type { ShipClass } from "../engine/shipTypes";
-import { RATING_KEYS } from "../engine/shipTypes";
+import { RATING_KEYS, isSingleOnly } from "../engine/shipTypes";
 import type { FleetRequest as Req, RequestLine } from "../engine/state";
 import { grantChance, uid } from "../engine/state";
 
@@ -37,7 +37,10 @@ export function FleetRequest({ rules, catalogue, request, locked, onChange }: Pr
         {request.lines.map((l) => {
           const cat = rules.categories.find((c) => c.id === l.category);
           const pool = catalogue.filter((c) => c.category === l.category);
-          const maxHere = cat?.capital ? 1 : l.count + Math.max(0, left);
+          const prefClass = pool.find((c) => c.id === l.preferredClassId);
+          const single = isSingleOnly(prefClass);
+          const maxHere = cat?.capital || single ? 1 : l.count + Math.max(0, left);
+          const usedElsewhere = new Set(request.lines.filter((x) => x.id !== l.id && x.preferredClassId).map((x) => x.preferredClassId));
           return (
             <li key={l.id} className="req-line">
               <div className="req-top">
@@ -52,10 +55,15 @@ export function FleetRequest({ rules, catalogue, request, locked, onChange }: Pr
               <div className="req-fields">
                 <label>
                   <span>Preferred class</span>
-                  <select value={l.preferredClassId} disabled={locked} onChange={(e) => setLine(l.id, { preferredClassId: e.target.value })}>
+                  <select value={l.preferredClassId} disabled={locked} onChange={(e) => {
+                    const c = pool.find((x) => x.id === e.target.value);
+                    setLine(l.id, isSingleOnly(c) ? { preferredClassId: e.target.value, count: 1 } : { preferredClassId: e.target.value });
+                  }}>
                     <option value="">No preference</option>
                     {pool.map((c) => (
-                      <option key={c.id} value={c.id}>{c.name} ({c.availability}, ~{pct(grantChance(rules, c))})</option>
+                      <option key={c.id} value={c.id} disabled={usedElsewhere.has(c.id)}>
+                        {c.name} ({c.availability}, ~{pct(grantChance(rules, c))}){usedElsewhere.has(c.id) ? " · already requested" : isSingleOnly(c) ? " · one only" : ""}
+                      </option>
                     ))}
                   </select>
                 </label>
@@ -64,6 +72,7 @@ export function FleetRequest({ rules, catalogue, request, locked, onChange }: Pr
                   <input value={l.purpose} disabled={locked} onChange={(e) => setLine(l.id, { purpose: e.target.value })} placeholder={cat?.capital ? "Why you need a capital ship" : "e.g. Patrol the Tekanan–Lysara lane"} />
                 </label>
               </div>
+              {single && <p className="repeat-note small-text">{prefClass!.name} is {prefClass!.status === "Experimental" ? "experimental" : "ultra-rare"}: you can request only one, and Starfleet will never send a second.</p>}
               {(() => {
                 const pref = pool.find((c) => c.id === l.preferredClassId);
                 if (!pref || l.count < 2) return null;
@@ -91,7 +100,7 @@ export function FleetRequest({ rules, catalogue, request, locked, onChange }: Pr
 
       <details className="classes-ref">
         <summary>Ship classes and how available they are</summary>
-        <p className="muted small-text">If you name a preferred class, Starfleet grants it with roughly the chance shown, which reflects how common the class is and what this sector can expect. A well-argued plan improves those odds; a weak one lowers them. Each extra ship of the same class is harder to get: no penalty for ubiquitous classes, a small one for common, a moderate one for uncommon and a steep one for rare. Otherwise Starfleet sends another class from the same category, more often a common one. Every slot you request is filled.</p>
+        <p className="muted small-text">If you name a preferred class, Starfleet grants it with roughly the chance shown, which reflects how common the class is and what this sector can expect. A well-argued plan improves those odds; a weak one lowers them. Each extra ship of the same class is harder to get: no penalty for ubiquitous classes, a small one for common, a moderate one for uncommon and a steep one for rare. Otherwise Starfleet sends another class from the same category, more often a common one. Every slot you request is filled. Each class can be the preference of only one request. Ultra-rare and experimental classes can be requested only one at a time and are never sent twice; experimental ships come only when requested, and a good plan doesn't improve the odds of getting one.</p>
         {rules.categories.map((cat) => (
           <div key={cat.id} className="ref-cat">
             <h4>{cat.label}</h4>

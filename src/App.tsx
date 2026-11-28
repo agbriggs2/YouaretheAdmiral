@@ -101,7 +101,7 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
   const stage = S.stages[state.stageIndex];
   const q1 = S.stages[0];
   const q1Done = !!state.submitted.q1;
-  const checks = useMemo(() => checkRequest(RULES, state.fleetRequest), [state.fleetRequest]);
+  const checks = useMemo(() => checkRequest(RULES, state.fleetRequest, SHIPS_BY_ID), [state.fleetRequest]);
   const fleetOk = checks.every((c) => c.ok);
   const dutyCheck = checkAssignments(state.fleet);
   const prioritiesOk = (state.answers["q1-priorities"] ?? "").trim().length > 20;

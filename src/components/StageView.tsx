@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FleetRules, Prompt, Scenario, Stage } from "../engine/scenarioTypes";
 import type { ShipClass } from "../engine/shipTypes";
+import { isSingleOnly } from "../engine/shipTypes";
 import type { GameState, Transmission } from "../engine/state";
 import type { RequestLine } from "../engine/state";
 import { advanceClock, activeFactions, moveShips, allocateFleet, applyEffects, checkAssignments, conditionsMet, crewShips, grantChance, readLines, standingChanges, standingLabel, uid } from "../engine/state";
@@ -81,6 +82,10 @@ function ReinforcementForm({ p, state, rules, catalogue, locked, setState }: { p
       {p.slots.map((slot) => {
         const l = lines.find((x) => x.id === slot.id)!;
         const pool = catalogue.filter((c) => c.category === l.category);
+        const usedElsewhere = new Set(lines.filter((x) => x.id !== l.id && x.preferredClassId).map((x) => x.preferredClassId));
+        const inFleet = new Set(state.fleet.map((f) => f.classId));
+        const blocked = (c: ShipClass) => usedElsewhere.has(c.id) ? " · already requested" : isSingleOnly(c) && inFleet.has(c.id) ? " · already in your fleet" : "";
+        const prefClass = pool.find((c) => c.id === l.preferredClassId);
         return (
           <li key={slot.id} className="req-line">
             <div className="req-top"><strong className="req-cat">{slot.label}</strong></div>
@@ -98,7 +103,7 @@ function ReinforcementForm({ p, state, rules, catalogue, locked, setState }: { p
                 <span>Preferred class</span>
                 <select value={l.preferredClassId} disabled={locked || !l.category} onChange={(e) => set(slot.id, { preferredClassId: e.target.value })}>
                   <option value="">No preference</option>
-                  {pool.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.availability}, ~{Math.round(grantChance(rules, c) * 100)}%)</option>)}
+                  {pool.map((c) => <option key={c.id} value={c.id} disabled={!!blocked(c)}>{c.name} ({c.availability}, ~{Math.round(grantChance(rules, c) * 100)}%){blocked(c) || (isSingleOnly(c) ? " · one only" : "")}</option>)}
                 </select>
               </label>
               <label className="grow">
@@ -106,6 +111,7 @@ function ReinforcementForm({ p, state, rules, catalogue, locked, setState }: { p
                 <input value={l.purpose} disabled={locked} onChange={(e) => set(slot.id, { purpose: e.target.value })} />
               </label>
             </div>
+            {isSingleOnly(prefClass) && slot.count > 1 && <p className="repeat-note small-text">{prefClass!.name} is {prefClass!.status === "Experimental" ? "experimental" : "ultra-rare"}: your preference covers one of these {slot.count} ships; Starfleet chooses the rest.</p>}
           </li>
         );
       })}

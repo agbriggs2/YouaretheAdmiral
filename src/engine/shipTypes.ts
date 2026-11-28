@@ -60,6 +60,11 @@ export interface ShipClass {
   sources?: string[];
 }
 
+/** Ultra-rare or experimental: a request for one is locked to a single ship. */
+export function isSingleOnly(c?: ShipClass): boolean {
+  return !!c && (c.availability === "Ultra-rare" || c.status === "Experimental");
+}
+
 /** Combat vessel: a warship or a combat-capable ship. */
 export function isCombatVessel(c?: ShipClass): boolean {
   return !!c && c.combatRole !== "non-combat";

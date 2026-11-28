@@ -3,7 +3,7 @@ import type { Coords } from "./travel";
 import { distanceLy, formatDuration, locationCoords, speedToWarp, travelHours } from "./travel";
 import type { Availability, Condition, Effect, FleetRules, Scenario, ShipSelector } from "./scenarioTypes";
 import type { ShipClass } from "./shipTypes";
-import { totalRating } from "./shipTypes";
+import { totalRating, isSingleOnly } from "./shipTypes";
 
 export interface FleetShip {
   uid: string;
@@ -368,7 +368,7 @@ export function postureTriggered(rules: FleetRules, fleet: FleetShip[], byId: Re
   return fleet.filter((f) => byId[f.classId]?.combatRole === "warship").length > rules.posture.maxWarships;
 }
 
-export function checkRequest(rules: FleetRules, req: FleetRequest): RuleCheck[] {
+export function checkRequest(rules: FleetRules, req: FleetRequest, byId: Record<string, ShipClass> = {}): RuleCheck[] {
   const total = req.lines.reduce((n, l) => n + l.count, 0);
   const cat = (id: string) => rules.categories.find((c) => c.id === id);
   const capital = req.lines.filter((l) => cat(l.category)?.capital).reduce((n, l) => n + l.count, 0);
@@ -380,6 +380,12 @@ export function checkRequest(rules: FleetRules, req: FleetRequest): RuleCheck[] 
   for (const r of rules.roleMinimums ?? []) checks.push({ label: r.label, ok: nonCombat >= r.min, detail: `${nonCombat} of at least ${r.min}` });
   const unexplained = req.lines.filter((l) => !l.purpose.trim());
   checks.push({ label: "Every request says what the ships are for", ok: req.lines.length > 0 && unexplained.length === 0, detail: unexplained.length ? `${unexplained.length} missing` : "Complete" });
+  // Shown only when broken (e.g. a request saved before these rules): no class preferred twice, one ultra-rare or experimental ship per request.
+  const prefs = req.lines.map((l) => l.preferredClassId).filter(Boolean);
+  const dupes = [...new Set(prefs.filter((p, i) => prefs.indexOf(p) !== i))];
+  if (dupes.length) checks.push({ label: "Each class preferred in only one request", ok: false, detail: dupes.map((d) => byId[d]?.name ?? d).join(", ") });
+  const multi = req.lines.filter((l) => l.count > 1 && isSingleOnly(byId[l.preferredClassId]));
+  if (multi.length) checks.push({ label: "Ultra-rare and experimental classes: one ship per request", ok: false, detail: multi.map((l) => byId[l.preferredClassId].name).join(", ") });
   checks.push({ label: "Overall fleet disposition described", ok: req.disposition.trim().length > 0, detail: req.disposition.trim() ? "Complete" : "Missing" });
   return checks;
 }
@@ -402,16 +408,21 @@ export function allocateFleet(rules: FleetRules, req: FleetRequest, catalogue: S
   // Ships already in the sector count toward the repeat penalty.
   const copies: Record<string, number> = {};
   for (const e of existing) copies[e.classId] = (copies[e.classId] ?? 0) + 1;
+  const prefsSeen = new Set<string>();
   for (const line of req.lines) {
     const all = catalogue.filter((c) => c.category === line.category);
     if (!all.length) continue;
-    const pref = all.find((c) => c.id === line.preferredClassId);
+    // A class can be the preference of only one request (the UI enforces this; older saves may not).
+    const pref = line.preferredClassId && !prefsSeen.has(line.preferredClassId) ? all.find((c) => c.id === line.preferredClassId) : undefined;
+    if (pref) prefsSeen.add(pref.id);
     // Experimental ships are never sent as replacements: only a request by name can bring one.
     const pool = all.filter((c) => c.status !== "Experimental");
     const label = rules.categories.find((c) => c.id === line.category)?.label ?? line.category;
     for (let i = 0; i < line.count; i++) {
       let pick: ShipClass | undefined;
-      if (pref && rand() < grantChance(rules, pref, tierShift, copies[pref.id] ?? 0)) pick = pref;
+      // An ultra-rare or experimental preference covers only the first ship of a request.
+      const prefHere = pref && (i === 0 || !isSingleOnly(pref)) ? pref : undefined;
+      if (prefHere && rand() < grantChance(rules, prefHere, tierShift, copies[prefHere.id] ?? 0)) pick = prefHere;
       const cat = rules.categories.find((c) => c.id === line.category);
       const weighted = (list: ShipClass[], extra: (c: ShipClass) => number = () => 1) => {
         const w = (c: ShipClass) => (WEIGHT[c.availability] ?? 1) * sectorFactor(rules, c) * repeatFactor(rules, c, copies[c.id] ?? 0) * extra(c);

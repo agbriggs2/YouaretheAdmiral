@@ -18,6 +18,12 @@
 - **New status `Experimental`:** cutting-edge technology, more advanced than the best frontline ships (currently only Prometheus). It counts as frontline wherever a rule asks for frontline ships, including "heavy modern".
 - **New availability `Ultra-rare`,** between Unique and Rare (currently Sovereign and Prometheus). Getting one is a very rare occurrence; a second is never allocated, so two can only come from a scenario event. A grade shift doubles or halves its chance rather than moving it a whole tier.
 - **Experimental ships are only ever sent when requested by name.** They are never sent as replacements or substitutes, and a good grade in the fleet request never improves the odds of getting one. They are also half as easy to get as a frontline ship of the same availability.
+- **Requests are locked down against gaming the odds:**
+  - each class can be the preferred class of only one request;
+  - choosing an Ultra-rare or Experimental class as the preference locks that request to one ship;
+  - in a reinforcement request, an Ultra-rare class already in the fleet can't be chosen.
+
+  The engine enforces the same rules for requests saved before them, and the request shows a failed check until they're fixed.
 - **Resulting odds under Sector Alpha's rules, per ship requested:** Sovereign 2.4% (1.2% with concerns, 4.8% if commended; about 1.6% as a substitute when a Galaxy is requested). Prometheus 1.2%, whatever the grade.
 
   | Availability | Chance granted | Each extra copy |
