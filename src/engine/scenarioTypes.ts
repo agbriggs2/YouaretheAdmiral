@@ -169,7 +169,12 @@ export interface PostureRule {
  */
 export interface ArrivalPlan {
   from: string;                  // "Starbase 14": shown in each arriving ship's task
-  holdBack?: { pick: "largest" | "non-combat"; reason: string; arriveAt: number; at?: string; task?: string }[];  // arriveAt: hours; at: a location id (default the starbase)
+  /**
+   * Ships Starfleet holds back, picked once when the fleet is assigned. "most-capable": a random
+   * pick among the fleet's strongest ships (within 80% of the best total rating, weighted by its square);
+   * "non-combat": a random non-combat ship. arriveAt: hours; at: a location id (default the starbase).
+   */
+  holdBack?: { pick: "most-capable" | "non-combat"; reason: string; arriveAt: number; at?: string; task?: string }[];
   waves: { size?: number; arriveAt: number; label: string }[];   // the last wave takes whatever remains
   prompt: string;                // shown above the wave choice
 }

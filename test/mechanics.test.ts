@@ -3,7 +3,7 @@ import { SHIPS_BY_ID as byId } from "../src/data/ships";
 import type { ArrivalPlan, GameEvent, Scenario } from "../src/engine/scenarioTypes";
 import type { FleetShip, GameState } from "../src/engine/state";
 import { advanceClock, applyEffects, conditionsMet, moveShips, newGame } from "../src/engine/state";
-import { applyLosses, contactsNow, factLines, heldBack, pickVariant, playedEvent, scheduleArrivals, variantFlag } from "../src/engine/mechanics";
+import { applyLosses, contactsNow, factLines, heldBack, pickHeldBack, pickVariant, playedEvent, scheduleArrivals, variantFlag } from "../src/engine/mechanics";
 
 let fails = 0;
 const ok = (cond: unknown, label: string) => { console.log(`${cond ? "PASS" : "FAIL"}  ${label}`); if (!cond) fails++; };
@@ -28,14 +28,23 @@ let st: GameState = { ...newGame(S), starbase: { locationId: "home", orbit: "pla
 
 // 1. Staggered arrival
 const plan: ArrivalPlan = { from: "Starbase 14", prompt: "", waves: [{ size: 3, arriveAt: 168, label: "First wave" }, { arriveAt: 504, label: "Second wave" }],
-  holdBack: [{ pick: "largest", reason: "refit", arriveAt: 1092, at: "south" }, { pick: "non-combat", reason: "cargo transfer", arriveAt: 1584 }] };
-const held = heldBack(plan, st.fleet, byId);
-ok(held[0].ship.name === "Venture" && held[1].ship.name === "Curie", `held back: largest = ${held[0].ship.name}, last non-combat = ${held[1].ship.name}`);
-st = { ...st, fleet: scheduleArrivals(S, st, plan, ["Thunder", "Kestrel", "Hope"], byId) };
+  holdBack: [{ pick: "most-capable", reason: "refit", arriveAt: 1092, at: "south" }, { pick: "non-combat", reason: "cargo transfer", arriveAt: 1584 }] };
+// Hold-backs are random: count picks over many tries
+const tally: Record<string, number> = {};
+for (let i = 0; i < 4000; i++) for (const h of pickHeldBack(plan, st.fleet, byId)) { const n = st.fleet.find((f) => f.uid === h.uid)!.name; tally[`${h.rule}:${n}`] = (tally[`${h.rule}:${n}`] ?? 0) + 1; }
+console.log("      hold-back picks /4000:", JSON.stringify(tally));
+ok(Object.keys(tally).filter((k) => k.startsWith("0:")).every((k) => ["0:Venture", "0:Thunder"].includes(k)) && tally["0:Venture"] > tally["0:Thunder"] && tally["0:Thunder"] > 1000, "most-capable: only the strongest (Galaxy 74, Akira 60) are held, the Galaxy more often");
+ok(tally["1:Hope"] > 1500 && tally["1:Curie"] > 1500, "non-combat: either non-combat ship, about evenly");
+const hb = pickHeldBack(plan, st.fleet, byId, () => 0); // deterministic for the rest of the test
+const held = heldBack(plan, st.fleet, hb);
+ok(held[0].ship.name === "Venture" && held.length === 2, `stored picks read back: ${held.map((h) => h.ship.name).join(", ")}`);
+const firstPick = ["Thunder", "Kestrel", "Budapest", "Hope", "Curie"].filter((n) => !held.some((h) => h.ship.name === n)).slice(0, 3);
+st = { ...st, fleet: scheduleArrivals(st, plan, firstPick, hb) };
 const r = (n: string) => st.fleet.find((f) => f.name === n)!.route!;
-ok(r("Thunder").arriveAt === 168 && r("Ajax").arriveAt === 504 && r("Venture").to === "south" && r("Venture").arriveAt === 1092 && r("Curie").arriveAt === 1584, "routes: first wave day 7, second day 21, explorer to the southern crossing, transport day 66");
+const heldNc = held[1].ship.name;
+ok(r(firstPick[0]).arriveAt === 168 && r("Ajax").arriveAt === 504 && r("Venture").to === "south" && r("Venture").arriveAt === 1092 && r(heldNc).arriveAt === 1584, `routes: first wave day 7, second day 21, Galaxy to the southern crossing, ${heldNc} day 66`);
 st = advanceClock(S, st, 192);
-ok(st.fleet.filter((f) => f.location === "home").map((f) => f.name).sort().join() === "Hope,Kestrel,Thunder", "day 8: only the first wave is at the starbase");
+ok(st.fleet.filter((f) => f.location === "home").map((f) => f.name).sort().join() === [...firstPick].sort().join(), "day 8: only the first wave is at the starbase");
 // Arriving ships can't be redirected by orders before they arrive
 const blocked = moveShips(S, st, [{ ship: "Ajax", destination: "mw", task: "go" }], byId);
 ok(blocked.find((f) => f.name === "Ajax")!.route!.to === "home", "a ship still arriving from outside ignores orders");

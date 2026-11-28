@@ -107,7 +107,7 @@ The timeline was checked against these distances: a ship sent from Tekanan III t
 ## Branching, command and battles (v0.8)
 Added for Sector Omicron. The test scenario "Engine test" (shown in the menu only while testing tools are on) uses each of these.
 
-- **Staggered arrival** (`fleet.arrival`). Starfleet can hold ships back: the largest ship, or a non-combat ship. Each held ship arrives at its own place and time. The player then picks the first wave from the rest, as part of Question One, and the others follow in later waves. Every ship arrives from outside the sector on a timed route, can't be redirected until it arrives, and can't be picked in a ship-choice prompt until then.
+- **Staggered arrival** (`fleet.arrival`). Starfleet can hold ships back, picked once at random when the fleet is assigned: one of the fleet's most capable ships (any within 80% of the best total rating, weighted by the square of the rating), or any non-combat ship. Starfleet's reply says which. Each held ship arrives at its own place and time. The player then picks the first wave from the rest, as part of Question One, and the others follow in later waves. Every ship arrives from outside the sector on a timed route, can't be redirected until it arrives, and can't be picked in a ship-choice prompt until then.
 - **Ships under someone else's command.**
   - `set-command` hands ships to another commander (an ambassador) or back to the admiral (`null`). The GM moves such a ship as its commander would, giving notice in character; the admiral can only ask.
   - With `hostile: true` the ship is seized: no one's orders move it, only the scenario's.

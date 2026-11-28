@@ -11,7 +11,7 @@ import { isDev, toggleDev } from "./engine/dev";
 import { mapProblems, stageTime } from "./engine/travel";
 import { campaignHtml, campaignText } from "./engine/exportCampaign";
 import { getSample, gradeStage, writeReply } from "./engine/gm";
-import { contactsNow, firstWaveSize, heldBack, scheduleArrivals } from "./engine/mechanics";
+import { contactsNow, firstWaveSize, heldBack, pickHeldBack, scheduleArrivals } from "./engine/mechanics";
 import { loadGame, saveLocal, saveRemote } from "./engine/storage";
 
 const ORBIT_LABEL: Record<string, string> = { "planet-orbit": "In planetary orbit", "star-orbit": "In orbit of the star", "open-space": "In open space" };
@@ -135,12 +135,18 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
         if (RULES.posture && postureTriggered(RULES, fleet, SHIPS_BY_ID)) {
           working = applyEffects(working, [...RULES.posture.effects, { type: "set-flag", flag: RULES.posture.flag, value: "heavy" }], "q1", SHIPS_BY_ID, undefined, S);
         }
-        working = { ...working, flags: { ...working.flags, "q1-outcome": graded.id }, submitted: { ...working.submitted, q1alloc: true } };
+        // Staggered arrival: Starfleet's hold-backs are picked once, now, and kept.
+        const holds = RULES.arrival ? pickHeldBack(RULES.arrival, fleet, SHIPS_BY_ID) : [];
+        working = { ...working, answers: { ...working.answers, "q1-held": JSON.stringify(holds) }, flags: { ...working.flags, "q1-outcome": graded.id }, submitted: { ...working.submitted, q1alloc: true } };
         setState(working);
       }
       // Step 2: Starfleet Command's reply announcing the ships.
       const outcome = q1.review!.outcomes.find((o) => o.id === working.flags["q1-outcome"]) ?? q1.review!.outcomes[0];
       const notes = RULES.posture && working.flags[RULES.posture.flag] === "heavy" ? [RULES.posture.gmNote] : [];
+      if (RULES.arrival) {
+        const held = heldBack(RULES.arrival, working.fleet, JSON.parse(working.answers["q1-held"] || "[]"));
+        if (held.length) notes.push(`Starfleet is holding some assigned ships back for now; say so plainly in the reply: ${held.map((h) => `${h.ship.name} (${h.rule.reason})`).join("; ")}. The rest come from ${RULES.arrival.from} in waves the admiral will choose.`);
+      }
       const t = await writeReply(S, q1, working, SHIPS_BY_ID, outcome, notes);
       setState((s) => ({ ...s, transmissions: [...s.transmissions.filter((x) => x.stageId !== "q1"), t], submitted: { ...s.submitted, q1: true } }));
       setTimeout(() => replyRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
@@ -166,13 +172,14 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
   };
   // Staggered arrival: Starfleet holds some ships back, and the admiral picks the first wave.
   const plan = RULES.arrival;
-  const held = plan ? heldBack(plan, state.fleet, SHIPS_BY_ID) : [];
-  const waveSize = plan ? firstWaveSize(plan, state.fleet, SHIPS_BY_ID) : 0;
+  const heldStored: { uid: string; rule: number }[] = (() => { try { return JSON.parse(state.answers["q1-held"] || "[]"); } catch { return []; } })();
+  const held = plan ? heldBack(plan, state.fleet, heldStored) : [];
+  const waveSize = plan ? firstWaveSize(plan, state.fleet, held.length) : 0;
   const firstWave: string[] = (() => { try { return JSON.parse(state.answers["q1-waves"] || "[]"); } catch { return []; } })().filter((id: string) => state.fleet.some((f) => f.uid === id) && !held.some((h) => h.ship.uid === id));
   const wavesOk = !plan || firstWave.length === waveSize;
   const toggleWave = (id: string) => setAnswer("q1-waves", JSON.stringify(firstWave.includes(id) ? firstWave.filter((x) => x !== id) : firstWave.length < waveSize ? [...firstWave, id] : firstWave));
   const continueToQ2 = () => {
-    if (plan) setState((s) => ({ ...s, fleet: scheduleArrivals(S, s, plan, firstWave, SHIPS_BY_ID) }));
+    if (plan) setState((s) => ({ ...s, fleet: scheduleArrivals(s, plan, firstWave, heldStored) }));
     advance();
   };
 

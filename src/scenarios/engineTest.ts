@@ -35,7 +35,7 @@ export const engineTest: Scenario = {
         from: "Starbase 14",
         prompt: "Starfleet will send your ships from Starbase 14 in two waves. Choose which come first.",
         holdBack: [
-          { pick: "largest", reason: "finishing a refit; joins you via the southern lanes later", arriveAt: Q2 + 12, at: "south", task: "Refit; joining via the southern lanes" },
+          { pick: "most-capable", reason: "finishing a refit; joins you via the southern lanes later", arriveAt: Q2 + 12, at: "south", task: "Refit; joining via the southern lanes" },
           { pick: "non-combat", reason: "held at Starbase 14 to finish a cargo transfer", arriveAt: Q2 + 200, at: "dnoth", task: "Held at Starbase 14" },
         ],
         waves: [{ size: 4, arriveAt: 168, label: "First wave" }, { arriveAt: Q2 + 30, label: "Second wave" }],

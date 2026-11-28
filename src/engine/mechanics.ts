@@ -14,24 +14,47 @@ type ById = Record<string, ShipClass>;
 
 // ── Staggered arrival ──────────────────────────────────
 
-/** The ships Starfleet holds back, by the plan's rules, in plan order. */
-export function heldBack(plan: ArrivalPlan, fleet: FleetShip[], byId: ById): { ship: FleetShip; rule: NonNullable<ArrivalPlan["holdBack"]>[number] }[] {
-  const out: { ship: FleetShip; rule: NonNullable<ArrivalPlan["holdBack"]>[number] }[] = [];
+type HoldRule = NonNullable<ArrivalPlan["holdBack"]>[number];
+
+/**
+ * Pick the ships Starfleet holds back, once, when the fleet is assigned. Returns ship uids with
+ * the index of the rule that took each. Store the result: it is random.
+ */
+export function pickHeldBack(plan: ArrivalPlan, fleet: FleetShip[], byId: ById, rand: () => number = Math.random): { uid: string; rule: number }[] {
+  const out: { uid: string; rule: number }[] = [];
   const taken = new Set<string>();
-  for (const rule of plan.holdBack ?? []) {
+  (plan.holdBack ?? []).forEach((rule, ri) => {
     const pool = fleet.filter((f) => !taken.has(f.uid));
-    const pick = rule.pick === "largest"
-      ? [...pool].sort((a, b) => (byId[b.classId]?.lengthM ?? 0) - (byId[a.classId]?.lengthM ?? 0) || totalRating(byId[b.classId]) - totalRating(byId[a.classId]))[0]
-      // The last non-combat ship on the list (the player's second request, usually).
-      : [...pool].reverse().find((f) => !isCombatVessel(byId[f.classId]));
-    if (pick) { taken.add(pick.uid); out.push({ ship: pick, rule }); }
-  }
+    let pick: FleetShip | undefined;
+    if (rule.pick === "most-capable") {
+      const score = (f: FleetShip) => totalRating(byId[f.classId]);
+      const best = Math.max(0, ...pool.map(score));
+      // The fleet's strongest ships (within 80% of the best), the stronger ones likelier.
+      const cands = pool.filter((f) => score(f) >= best * 0.8);
+      const w = (f: FleetShip) => score(f) ** 2;
+      let r = rand() * cands.reduce((n, f) => n + w(f), 0);
+      pick = cands.find((f) => (r -= w(f)) < 0) ?? cands[0];
+    } else {
+      const cands = pool.filter((f) => !isCombatVessel(byId[f.classId]));
+      pick = cands[Math.floor(rand() * cands.length)];
+    }
+    if (pick) { taken.add(pick.uid); out.push({ uid: pick.uid, rule: ri }); }
+  });
   return out;
 }
 
+/** The held-back ships, as stored when the fleet was assigned. */
+export function heldBack(plan: ArrivalPlan, fleet: FleetShip[], stored: { uid: string; rule: number }[]): { ship: FleetShip; rule: HoldRule }[] {
+  return stored.flatMap((h) => {
+    const ship = fleet.find((f) => f.uid === h.uid);
+    const rule = plan.holdBack?.[h.rule];
+    return ship && rule ? [{ ship, rule }] : [];
+  });
+}
+
 /** Size of the first wave the player picks, given how many ships are held back. */
-export function firstWaveSize(plan: ArrivalPlan, fleet: FleetShip[], byId: ById): number {
-  const free = fleet.length - heldBack(plan, fleet, byId).length;
+export function firstWaveSize(plan: ArrivalPlan, fleet: FleetShip[], heldCount: number): number {
+  const free = fleet.length - heldCount;
   return Math.min(free, plan.waves[0]?.size ?? free);
 }
 
@@ -39,8 +62,8 @@ export function firstWaveSize(plan: ArrivalPlan, fleet: FleetShip[], byId: ById)
  * Send every ship on its way: held-back ships to their own place and time, the player's
  * first-wave picks first, the rest in later waves. All arrive from outside the sector.
  */
-export function scheduleArrivals(_s: Scenario, state: GameState, plan: ArrivalPlan, firstWave: string[], byId: ById): FleetShip[] {
-  const held = heldBack(plan, state.fleet, byId);
+export function scheduleArrivals(state: GameState, plan: ArrivalPlan, firstWave: string[], stored: { uid: string; rule: number }[]): FleetShip[] {
+  const held = heldBack(plan, state.fleet, stored);
   const heldIds = new Map(held.map((h) => [h.ship.uid, h.rule]));
   const now = state.clock ?? 0;
   const rest = state.fleet.filter((f) => !heldIds.has(f.uid));
