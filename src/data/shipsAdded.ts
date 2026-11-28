@@ -127,6 +127,20 @@ export const ADDED_SHIPS: ShipClass[] = [
     reputation: "A patrol cruiser: a steady, armed presence.", sourceTier: "beta",
   },
 
+  // ── Beta canon (licensed games) ─────────────────────────
+  {
+    id: "achilles", name: "Achilles", faction: "Federation", era: "TNG", type: "Tactical Cruiser", category: "light-cruiser", combatRole: "warship",
+    tags: [], availability: "Ultra-rare", status: "Experimental",
+    ratings: { firepower: 9, defense: 8, speed: 8, agility: 7, sensors: 4, science: 3, endurance: 4, logistics: 3, presence: 5 },
+    registryRange: [22300, 22499], serviceEntry: 2375, lengthM: 350, crew: 220, evacuation: 800, maxWarp: 9.7,
+    weapons: "Pulse phaser cannons; Type XII phaser arrays; quantum and photon torpedo launchers; ablative armor", auxiliaryCraft: "2 shuttlecraft",
+    summary: "A late Dominion War design that takes the Defiant's principles to a larger hull: built to go toe-to-toe with Dominion battlecruisers through high-impulse hit-and-run attacks and devastating alpha strikes. The first ships launched only in the war's final months, with no scientific or exploratory features at all.",
+    strengths: ["Firepower and toughness well beyond its size", "Fast and agile in a fight", "Built to fight Dominion capital ships"],
+    weaknesses: ["Almost nothing aboard but weapons", "Very few exist", "Its arrival reads as escalation"],
+    reputation: "A purpose-built warship: its presence says Starfleet came ready to fight.", sourceTier: "beta",
+    sources: ["Star Trek: Deep Space Nine – Dominion Wars (2001 game)", "Memory Beta: https://memory-beta.fandom.com/wiki/USS_Achilles_(NCC-22376)"],
+  },
+
   // ── Speculative (ASDB) ─────────────────────────────────
   {
     id: "andromeda", name: "Andromeda", faction: "Federation", era: "TNG", type: "Light Explorer", category: "light-cruiser", combatRole: "combat-capable",

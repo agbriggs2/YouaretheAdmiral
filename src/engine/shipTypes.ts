@@ -1,7 +1,7 @@
 /** Ship class schema v0.3 (see ship-schema.md), as the app uses it. */
 
 export type BalanceEra = "TOS" | "TMP" | "TNG";
-/** canon: on screen; beta: canon class, our figures; fanon: a published fan design (ASDB); headcanon: our own invention. */
+/** canon: on screen; beta: canon class with our figures, or a licensed source such as a game; fanon: a published fan design (ASDB); headcanon: our own invention. */
 export type SourceTier = "canon" | "beta" | "fanon" | "headcanon";
 /**
  * warship: built to fight (Akira, Defiant, Sovereign).

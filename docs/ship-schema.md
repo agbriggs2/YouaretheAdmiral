@@ -12,9 +12,10 @@
   - `heavy-combat` (Sovereign, Prometheus), for scenario bans such as Sector Omicron's;
   - `escort`, `medical`, `supply`, `multi-vector`.
 - **New source tier `fanon`:** a published fan design, currently the Advanced Starship Design Bureau (ASDB, marked "speculative, backstage"). Each fanon entry lists its ASDB page in `sources`. Where ASDB gives no figure (crew, warp, weapons and so on), the value is our own, in keeping with the class's stated role and era.
-- **The catalogue has 33 classes:** the 13 from the spreadsheet, plus 20 added for Sector Omicron.
+- **The catalogue has 34 classes:** the 13 from the spreadsheet, plus 20 added for Sector Omicron, plus one beta-canon class.
   - **Canon:** Centaur, Challenger, Constellation, Defiant, Intrepid, Norway, Nova, Olympic, Prometheus, Sovereign, Springfield.
   - **ASDB:** Andromeda, Deneva, Hokule'a, Korolev, Mediterranean, Merced, Renaissance, Sequoia, Yorkshire.
+  - **Beta canon (licensed games):** Achilles, from *Star Trek: Deep Space Nine – Dominion Wars* (2001). Experimental, Ultra-rare warship light cruiser, entering service in 2375: tactically between the Defiant and the Sovereign, with non-combat ratings a little below the light-cruiser norm.
 - **New status `Experimental`:** cutting-edge technology, more advanced than the best frontline ships (currently only Prometheus). It counts as frontline wherever a rule asks for frontline ships, including "heavy modern".
 - **New availability `Ultra-rare`,** between Unique and Rare (currently Sovereign and Prometheus). Getting one is a very rare occurrence; a second is never allocated, so two can only come from a scenario event. A grade shift doubles or halves its chance rather than moving it a whole tier.
 - **Experimental ships are only ever sent when requested by name.** They are never sent as replacements or substitutes, and a good grade in the fleet request never improves the odds of getting one. They are also half as easy to get as a frontline ship of the same availability.
@@ -34,7 +35,7 @@
   | Uncommon | 50% | ×0.5 |
   | Common | 80% | ×0.85 |
   | Ubiquitous | 95% | ×1 |
-- **Review edits from the ship database sheet:** Prometheus is Experimental and Ultra-rare; Sovereign is Ultra-rare (still Frontline); Hokule'a is Obsolescent, with firepower 4 and defense 5; Andromeda is a light cruiser; Constellation is Rare; Renaissance is Uncommon.
+- **Review edits from the ship database sheet:** Prometheus is Experimental and Ultra-rare (so is the Achilles); Sovereign is Ultra-rare (still Frontline); Hokule'a is Obsolescent, with firepower 4 and defense 5; Andromeda is a light cruiser; Constellation is Rare; Renaissance is Uncommon.
 - **`maxWarp` is the top speed a ship can hold for a journey,** not its rated burst maximum: Intrepid 9.8 (rated 9.975); Sovereign 9.8.
 - **Scenario year.** Classes whose `serviceEntry` falls after a scenario's year are never offered (for example, Prometheus, 2374, is excluded from Sector Alpha, 2372).
 
@@ -90,7 +91,7 @@ Two different consumers read this data:
 ## Ship class schema (TypeScript)
 
 ```ts
-type SourceTier = "canon" | "beta" | "fanon" | "headcanon";
+type SourceTier = "canon" | "beta" | "fanon" | "headcanon";   // beta: canon class with our figures, or a licensed source such as a game
 type BalanceEra = "TOS" | "TMP" | "TNG";   // TOS includes ENT; TNG includes DS9 and VOY
 type Production = "ENT" | "TOS" | "TOS-films" | "TNG" | "DS9" | "VOY" | "TNG-films";
 type Rating = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
@@ -172,7 +173,7 @@ interface EraProfile {
 |---|---|---|---|
 | capital | Sovereign | Galaxy, Ambassador | |
 | cruiser | Akira, Prometheus | Nebula, Excelsior, Challenger, Springfield, Hokule'a, Korolev | |
-| light-cruiser | | Steamrunner, Intrepid, Norway, Sequoia, Andromeda, Constellation, Centaur, Renaissance | |
+| light-cruiser | Achilles | Steamrunner, Intrepid, Norway, Sequoia, Andromeda, Constellation, Centaur, Renaissance | |
 | frigate | Defiant | Miranda, New Orleans, Saber, Merced | |
 | scout | | Cheyenne | |
 | science | | | Oberth, Nova |
@@ -188,6 +189,7 @@ interface EraProfile {
 | Excelsior | NCC-2000 – 42999 | canon examples (Excelsior 2000, Fearless 14598, Hood 42296) |
 | Constellation | NCC-2500 – 9999 | canon examples (Magellan 3069, Gettysburg 3890, Victory 9754) |
 | Deneva | NCC-6200 – 7499 | ASDB prototype NX-6200 |
+| Achilles | NCC-22300 – 22499 | beta-canon example (Achilles 22376) |
 | Ambassador | NCC-10500 – 26999 | canon examples (Excalibur 26517, Adelphi 26849) |
 | Hokule'a | NCC-15000 – 19999 | Claude estimate |
 | Istanbul | NCC-33000 – 41999 | Claude estimate |

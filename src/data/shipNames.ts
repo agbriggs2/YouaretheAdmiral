@@ -14,7 +14,7 @@ export const CATEGORY_NAMES: Record<string, string[]> = {
   cruiser: ["Agincourt", "Trafalgar", "Marathon", "Salamis", "Warspite", "Ark Royal", "Indomitable", "Courageous", "Formidable", "Kearsarge", "Valmy", "Implacable"],
   // Mountain ranges (after canon's Appalachia) and mythological figures.
   "light-cruiser": ["Andes", "Atlas", "Cascadia", "Caucasus", "Pyrenees", "Carpathia", "Olympus", "Ural", "Himalaya", "Kunlun", "Drakensberg", "Tatra",
-    "Perseus", "Athena", "Achilles", "Theseus", "Atalanta", "Hyperion", "Orpheus", "Freya", "Anansi", "Gilgamesh", "Artemis", "Odin"],
+    "Perseus", "Athena", "Theseus", "Atalanta", "Hyperion", "Orpheus", "Freya", "Anansi", "Gilgamesh", "Artemis", "Odin"],
   // Pioneers and reformers, steady virtues, and Shakespearean characters.
   frigate: ["Earhart", "Gagarin", "Tereshkova", "Shackleton", "Amundsen", "Coleman", "Tubman", "Douglass", "Garibaldi", "Bolivar", "Ride", "Jemison",
     "Steadfast", "Vigilant", "Tenacious", "Diligent", "Stalwart", "Ardent",
@@ -67,7 +67,7 @@ export const BANNED_NAMES = new Set([
   "Galaxy", "Nebula", "Excelsior", "Akira", "Miranda", "New Orleans", "Cheyenne", "Ambassador", "Steamrunner", "Saber",
   "Istanbul", "Oberth", "Sydney", "Constitution", "Sovereign", "Intrepid", "Prometheus", "Nova", "Norway", "Springfield",
   "Andromeda", "Centaur", "Challenger", "Constellation", "Deneva", "Hokule'a", "Korolev", "Mediterranean", "Merced", "Olympic",
-  "Renaissance", "Sequoia", "Yorkshire",
+  "Renaissance", "Sequoia", "Yorkshire", "Achilles",
 ]);
 
 /** A default name (and canon registry, if it's a canon name) for a new ship of this class. */
