@@ -201,10 +201,9 @@ The board shows **tracked contacts** with ETAs: the Hrattorian task force, the T
 
 **q3-explorer (T+12)**
 
-- The explorer reaches the point where the border meets the sector's southern edge (internally, Grid K-1).
+- The held-back ship (one of your most capable, picked at random in Q1) reaches the point where the border meets the sector's southern edge (internally, Grid K-1).
 - **Time pressure:** Miriam's World is 9.5 ly away. With 55 hours left, it can arrive in time only at warp 9 or above. D'Noth is 8.9 ly away.
 - The prompt: where it goes, and its mission. The engine computes when it arrives.
-- If you have no explorer, this is your largest ship.
 
 **q3-dnoth (T+24)**
 
@@ -361,7 +360,7 @@ The secret `mw-contact` is revealed here: the Kindred were the ones who called t
 - A briefing for your successor, and a request for up to 3 ships:
   - one combat ship to replace Suuvek's, or to free it back to the line if it survived;
   - two non-combat or small mixed-role ships.
-- The explorer is reassigned to a wider patrol. It visits the sector every 6–8 weeks and leaves the board marked "reassigned".
+- The large explorer, if you have one, is reassigned to a wider patrol. It visits the sector every 6–8 weeks and leaves the board marked "reassigned".
 - Then the debrief and review from Achterberg.
 
 ---
@@ -390,5 +389,6 @@ The secret `mw-contact` is revealed here: the Kindred were the ones who called t
 3. Suuvek's courier counts at zero hour only if the player overrules him and retakes it (q4-suuvek).
 4. The Kindred stand as written.
 5. Oppose-and-reject goes to (c) only with at least one heavy modern Starfleet ship present; with none, or only light ships, it goes to (e).
+6. The ship held back for a refit is picked at random from your most capable ships (any within 80% of the best total rating, weighted by the square of the rating), so it varies between playthroughs. The non-combat ship held back is picked at random from your non-combat ships. Starfleet's Q1 reply says which ships are held back.
 
 A "combat vessel" is any warship or combat-capable ship; non-combat ships never count. Omicron's "combat-optimised" limit (at most two) counts warships, and its "no heavy combat ships" rule bans the `heavy-combat` tag.
