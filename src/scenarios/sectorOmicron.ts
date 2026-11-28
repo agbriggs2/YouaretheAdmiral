@@ -144,7 +144,7 @@ export const sectorOmicron: Scenario = {
     fleet: {
       maxShips: 10,
       bannedTags: ["heavy-combat"],
-      tagLimits: [{ tag: "large-explorer", max: 1, label: "No more than one large explorer (Galaxy, Nebula or Ambassador class)" }],
+      tagLimits: [{ tag: "capital", max: 1, label: "No more than one Galaxy or Ambassador class ship" }],
       roleMinimums: [{ combatRole: "non-combat", min: 2, label: "Two non-combat ships (science, transport, etc.)" }],
       nonCombatMax: 2,
       justificationRequired: ["capital", "non-combat"],
@@ -152,13 +152,12 @@ export const sectorOmicron: Scenario = {
       requestHints: {
         disposition: "e.g. Safeguard D'Noth and its convoys, monitor the cease-fire, keep a discreet watch on Miriam's World, and chart the Azul Nebula.",
         purpose: "e.g. Escort D'Noth convoys on the Hrattoria run",
-        capitalPurpose: "Why this command needs a large explorer",
+        capitalPurpose: "Why this command needs a capital ship",
       },
       assignments: ["Patrol", "Escort", "Border watch", "Science and survey", "Diplomacy", "Transport and logistics", "Starbase defense", "Reserve"],
       categories: [
-        { id: "explorer", label: "Large explorer", description: "Galaxy, Nebula or Ambassador class. At most one, and scarce: if Operations cannot spare one, a cruiser will be assigned instead. Justify it in its mission.", capital: true, classes: ["galaxy", "nebula", "ambassador"], fallbackCategory: "cruiser", fallbackStatusFactor: { Frontline: 3 } },
-        { id: "combat", label: "Combat-optimised ship", description: "Akira, Defiant or Achilles class. At most two. Sovereign and Prometheus class heavy combat ships will not be released to this command.", max: 2, classes: ["akira", "defiant", "achilles"] },
-        { id: "cruiser", label: "Cruiser", description: "Large multi-role ships." },
+        { id: "capital", label: "Capital ship", description: "Galaxy or Ambassador class. At most one, and scarce: if Operations cannot spare one, a cruiser will be assigned instead. Justify it in its mission.", capital: true, fallbackCategory: "cruiser", fallbackStatusFactor: { Frontline: 3 } },
+        { id: "cruiser", label: "Cruiser", description: "Large multi-role ships: light explorers, cruisers, heavy cruisers." },
         { id: "light-cruiser", label: "Light cruiser", description: "Medium-sized ships between cruisers and frigates." },
         { id: "frigate", label: "Frigate", description: "Smaller ships for patrol and escort." },
         { id: "scout", label: "Scout", description: "Long-range reconnaissance and survey." },
@@ -169,6 +168,8 @@ export const sectorOmicron: Scenario = {
         statusFactor: { Frontline: 0.7, "Second-line": 1, Obsolescent: 1.2, Reserve: 1 },
         roleFactor: { warship: 0.8, "combat-capable": 1, "non-combat": 1.1 },
         gradeTierShift: { commended: 1, approved: 0, "approved-with-concerns": -1 },
+        maxWarships: 2,
+        warshipRefusal: "Operations will release no more than two warships to this command, and those requested earlier were already allocated.",
         note: "Starfleet Operations advisory: frontline hulls remain in short supply following the Dominion War. A well-argued requirement improves the chance of receiving the classes you ask for.",
       },
       arrival: {
@@ -212,14 +213,14 @@ export const sectorOmicron: Scenario = {
         {
           id: "q1-fleet",
           kind: "fleet-request",
-          text: "Starfleet Operations will release no more than ten starships to this command, under these restrictions: no more than one large explorer (Galaxy, Nebula or Ambassador class), whose assignment you must justify; no more than two combat-optimised ships (Akira, Defiant or Achilles class); no heavy combat ships (Sovereign or Prometheus class); and two non-combat ships, science or transport, whose presence and use you must explain. State what your fleet must be able to do, and the primary and secondary missions of each request. You will name your flagship once assignments are confirmed. Operations will meet your requirements where it can and substitute where it cannot.",
+          text: "Starfleet Operations will release no more than ten starships to this command, under these restrictions: no more than one capital ship (Galaxy or Ambassador class), whose assignment you must justify; no more than two dedicated warships (such as the Akira or Defiant class), with any further warship requests filled by other ships; no heavy combat ships (Sovereign or Prometheus class); and two non-combat ships, science or transport, whose presence and use you must explain. State what your fleet must be able to do, and the primary and secondary missions of each request. You will name your flagship once assignments are confirmed. Operations will meet your requirements where it can and substitute where it cannot.",
         },
       ],
       review: {
         from: "Starfleet Command",
         defaultOutcomeId: "approved",
         gmNotes:
-          "Starfleet approves the plan in every outcome; the outcome only changes the tone of the reply and any concerns raised. The ships actually assigned have already been decided by availability and are listed for you: announce them exactly, and explain any substitution in a sentence. Do not change, add or remove ships. A good plan weighs D'Noth's dependence on trade and on Starfleet, the danger of the Hrattorian–Torvethi cease-fire breaking down, Miriam's World's wish to be left alone, and what isn't known (the two powers' real intentions, what lies beyond the border, what the nebula might hide). Judge whether the large explorer (if any) and the two non-combat ships are justified. Do not hint at anything that happens later in the posting.",
+          "Starfleet approves the plan in every outcome; the outcome only changes the tone of the reply and any concerns raised. The ships actually assigned have already been decided by availability and are listed for you: announce them exactly, and explain any substitution in a sentence. Do not change, add or remove ships. A good plan weighs D'Noth's dependence on trade and on Starfleet, the danger of the Hrattorian–Torvethi cease-fire breaking down, Miriam's World's wish to be left alone, and what isn't known (the two powers' real intentions, what lies beyond the border, what the nebula might hide). Judge whether the capital ship (if any) and the two non-combat ships are justified. Do not hint at anything that happens later in the posting.",
         outcomes: [
           {
             id: "commended",

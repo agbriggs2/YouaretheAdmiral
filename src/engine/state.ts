@@ -15,6 +15,7 @@ export interface FleetShip {
   addedIn: string;               // prompt id that added it
   requested?: string;            // what the player asked for, e.g. "Frigate (New Orleans preferred)"
   substituted?: boolean;         // true if Starfleet sent something other than the preference
+  substituteReason?: string;     // why, when a rule (not luck) decided it
   captain?: string;              // assigned with the ship; cosmetic for now
   registry?: string;             // "NCC-62497"
   location?: string;             // a scenario location id, or "transit"
@@ -477,6 +478,12 @@ export function allocateFleet(rules: FleetRules, req: FleetRequest, catalogue: S
   const copies: Record<string, number> = {};
   for (const e of existing) copies[e.classId] = (copies[e.classId] ?? 0) + 1;
   const prefsSeen = new Set<string>();
+  const byCat = Object.fromEntries(catalogue.map((c) => [c.id, c]));
+  const maxW = rules.allocation?.maxWarships;
+  let warships = existing.filter((e) => byCat[e.classId]?.combatRole === "warship").length;
+  const capped = () => maxW !== undefined && warships >= maxW;
+  // Once the warship cap is reached, leave warships out of a list (unless nothing else is left).
+  const noWar = (list: ShipClass[]) => { if (!capped()) return list; const l = list.filter((c) => c.combatRole !== "warship"); return l.length ? l : list; };
   for (const line of req.lines) {
     const all = classesIn(rules, line.category, catalogue);
     if (!all.length) continue;
@@ -490,7 +497,8 @@ export function allocateFleet(rules: FleetRules, req: FleetRequest, catalogue: S
       let pick: ShipClass | undefined;
       // An ultra-rare or experimental preference covers only the first ship of a request.
       const prefHere = pref && (i === 0 || !isSingleOnly(pref)) ? pref : undefined;
-      if (prefHere && rand() < grantChance(rules, prefHere, tierShift, copies[prefHere.id] ?? 0)) pick = prefHere;
+      const refused = !!prefHere && prefHere.combatRole === "warship" && capped();
+      if (prefHere && !refused && rand() < grantChance(rules, prefHere, tierShift, copies[prefHere.id] ?? 0)) pick = prefHere;
       const cat = rules.categories.find((c) => c.id === line.category);
       const weighted = (list: ShipClass[], extra: (c: ShipClass) => number = () => 1) => {
         const w = (c: ShipClass) => (WEIGHT[c.availability] ?? 1) * sectorFactor(rules, c) * repeatFactor(rules, c, copies[c.id] ?? 0) * extra(c);
@@ -500,18 +508,19 @@ export function allocateFleet(rules: FleetRules, req: FleetRequest, catalogue: S
       };
       if (!pick && cat?.fallbackCategory) {
         // Scarce category: other classes must win their own roll, else a fallback-category ship.
-        const others = pool.filter((c) => c.id !== pref?.id).sort(() => rand() - 0.5);
+        const others = noWar(pool.filter((c) => c.id !== pref?.id)).sort(() => rand() - 0.5);
         pick = others.find((c) => rand() < grantChance(rules, c, tierShift, copies[c.id] ?? 0));
         if (!pick) {
-          const fb = classesIn(rules, cat.fallbackCategory, catalogue).filter((c) => c.status !== "Experimental");
+          const fb = noWar(classesIn(rules, cat.fallbackCategory, catalogue).filter((c) => c.status !== "Experimental"));
           const boost = (c: ShipClass) => cat.fallbackStatusFactor?.[c.status] ?? (c.status === "Experimental" ? cat.fallbackStatusFactor?.Frontline : undefined) ?? 1;
           if (fb.length) pick = weighted(fb, boost);
         }
       }
       if (!pick) {
         const others = pref && pool.length > 1 ? pool.filter((c) => c.id !== pref.id) : pool;
-        pick = weighted(others);
+        pick = weighted(noWar(others));
       }
+      if (pick.combatRole === "warship") warships++;
       copies[pick.id] = (copies[pick.id] ?? 0) + 1;
       const named = pickShipName(pick.id, pick.category, taken, rand);
       taken.add(named.name);
@@ -526,6 +535,7 @@ export function allocateFleet(rules: FleetRules, req: FleetRequest, catalogue: S
         addedIn: promptId,
         requested: `${label}${pref ? ` (${pref.name} preferred)` : ""}`,
         substituted: pref ? pick.id !== pref.id : pick.category !== line.category,
+        ...(refused ? { substituteReason: rules.allocation?.warshipRefusal ?? `Operations will release no more than ${maxW} warships to this command.` } : {}),
       });
     }
   }

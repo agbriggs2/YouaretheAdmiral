@@ -24,6 +24,7 @@ export function AssignedFleet({ fleet, byId, assignments, locked, onChange }: Pr
             <p className="requested small-text">
               Requested: {f.requested}
               {f.substituted && <span className="badge subst">Substitute</span>}
+              {f.substituteReason && <span className="muted"> {f.substituteReason}</span>}
             </p>
             <div className="ship-fields">
               <label>

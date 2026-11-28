@@ -123,8 +123,8 @@ Unchanged in substance from your text, with Omicron's own fleet rules:
 - **q1-starbase:** choose a starbase location from the three options.
 - **q1-fleet:** allocation, using the existing fleet form, with Omicron's limits:
   - 10 ships;
-  - at most 1 large explorer;
-  - at most 2 combat-optimised ships;
+  - at most 1 capital ship (Galaxy or Ambassador; the Nebula stays a cruiser, as in Alpha);
+  - at most 2 warships, requested in their ordinary categories; Operations fills any further warship request with another ship and says why;
   - no heavy combat ships;
   - exactly 2 non-combat ships;
   - a flagship.
@@ -373,7 +373,7 @@ The secret `mw-contact` is revealed here: the Kindred were the ones who called t
 - A briefing for your successor, and a request for up to 3 ships:
   - one combat ship to replace Suuvek's, or to free it back to the line if it survived;
   - two non-combat or small mixed-role ships.
-- The large explorer, if you have one, is reassigned to a wider patrol. It visits the sector every 6–8 weeks and leaves the board marked "reassigned".
+- The capital ship, if you have one, is reassigned to a wider patrol. It visits the sector every 6–8 weeks and leaves the board marked "reassigned".
 - Then the debrief and review from Achterberg.
 
 ---
@@ -407,4 +407,4 @@ The secret `mw-contact` is revealed here: the Kindred were the ones who called t
 8. The Kindred are explicitly anti-Federation: D'Noth who left their world for Miriam's World because it joined the Federation. This stays hidden from the player.
 9. A Ferengi trader (DaiMon Pelk, D'Kora-class *Kevrat*) calls at D'Noth in Q2. Not plot-affecting: a good bargain earns an early warning of the Hrattorian claim. The marauder is the first non-Federation class in the ship database, which Starfleet never assigns to the admiral.
 
-A "combat vessel" is any warship or combat-capable ship; non-combat ships never count. Omicron's "combat-optimised" limit (at most two) counts warships, and its "no heavy combat ships" rule bans the `heavy-combat` tag.
+A "combat vessel" is any warship or combat-capable ship; non-combat ships never count. Omicron's warship cap (at most two released; further warship requests are filled with other ships) counts warships, and its "no heavy combat ships" rule bans the `heavy-combat` tag.

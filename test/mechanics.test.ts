@@ -150,5 +150,28 @@ ok(hit.departed.some((d) => d.name === "Kestrel" && d.fate === "destroyed"), "th
   ok(Math.abs(t.prometheus - 5000) < 300 && Math.abs(t.akira - 3000) < 300 && Math.abs(t.nebula - 2000) < 300, "odds 50 / 30 / 20 by slot");
 }
 
+
+// ── Warship cap: requests in ordinary categories, refused past the cap ──
+{
+  const { allocateFleet } = await import("../src/engine/state");
+  const { sectorOmicron } = await import("../src/scenarios/sectorOmicron");
+  const { SHIPS: SHIP_CLASSES } = await import("../src/data/ships");
+  const rules = sectorOmicron.resources!.fleet!;
+  const cat = SHIP_CLASSES.filter((c: any) => c.faction === "Federation" && (c.serviceEntry ?? 0) <= 2380);
+  const req = { disposition: "x", lines: [
+    { category: "cruiser", preferredClassId: "akira", count: 1, purpose: "a" },
+    { category: "frigate", preferredClassId: "defiant", count: 1, purpose: "b" },
+    { category: "light-cruiser", preferredClassId: "achilles", count: 1, purpose: "c" },
+    { category: "cruiser", preferredClassId: "nebula", count: 1, purpose: "d" },
+  ] };
+  const always = () => 0; // every grant roll succeeds
+  const out = allocateFleet(rules, req as any, cat, "q1", 0, always);
+  const ids = out.map((f) => f.classId);
+  ok(ids[0] === "akira" && ids[1] === "defiant", "akira and defiant granted");
+  ok(cat.find((c: any) => c.id === ids[2])!.combatRole !== "warship" && !!out[2].substituteReason, "third warship refused, non-warship sent");
+  ok(ids[3] === "nebula", "nebula offered as a cruiser");
+  ok(!rules.categories.some((c) => c.id === "explorer" || c.id === "combat"), "no explorer/combat categories");
+}
+
 console.log(fails ? `\n${fails} FAILED` : "\nAll passed");
 process.exit(fails ? 1 : 0);

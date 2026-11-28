@@ -71,7 +71,7 @@ function answersText(s: Scenario, stage: Stage, state: GameState, byId: ById): s
 function fleetText(state: GameState, byId: ById): string {
   return state.fleet.map((f) => {
     const c = byId[f.classId];
-    return `- ${f.name}, ${c?.name ?? f.classId} class (${c?.type ?? ""}; ${c?.status ?? ""}), registry ${f.registry ?? "unassigned"}, commanded by Captain ${f.captain ?? "(unnamed)"}. Requested as: ${f.requested ?? "n/a"}.${f.substituted ? " SUBSTITUTE: the preferred class could not be spared." : ""}`;
+    return `- ${f.name}, ${c?.name ?? f.classId} class (${c?.type ?? ""}; ${c?.status ?? ""}), registry ${f.registry ?? "unassigned"}, commanded by Captain ${f.captain ?? "(unnamed)"}. Requested as: ${f.requested ?? "n/a"}.${f.substituted ? (f.substituteReason ? ` SUBSTITUTE, by rule: ${f.substituteReason} Say so plainly.` : " SUBSTITUTE: the preferred class could not be spared.") : ""}`;
   }).join("\n");
 }
 
@@ -279,7 +279,7 @@ export async function resolve(s: Scenario, state: GameState, byId: ById, inp: Re
   const answerText = (p: Prompt): string => {
     if (p.kind === "reinforcement") {
       const req = readLines(state, p.id).map((l) => `- ${l.count} × ${catLabel(l.category)}${l.preferredClassId ? ` (prefers ${byId[l.preferredClassId]?.name ?? l.preferredClassId})` : ""}: ${l.purpose}`).join("\n");
-      const got = state.fleet.filter((f) => f.addedIn === p.id).map((f) => `- ${f.name}, ${byId[f.classId]?.name ?? f.classId} class. Requested as: ${f.requested ?? ""}.${f.substituted ? " SUBSTITUTE: the preferred class could not be spared." : ""}`).join("\n");
+      const got = state.fleet.filter((f) => f.addedIn === p.id).map((f) => `- ${f.name}, ${byId[f.classId]?.name ?? f.classId} class. Requested as: ${f.requested ?? ""}.${f.substituted ? (f.substituteReason ? ` SUBSTITUTE, by rule: ${f.substituteReason} Say so plainly.` : " SUBSTITUTE: the preferred class could not be spared.") : ""}`).join("\n");
       return `Requested:\n${req || "(none)"}\nShips Starfleet has sent (already decided; announce exactly these and give a one-sentence reason for any substitution):\n${got || "(none)"}`;
     }
     return state.answers[p.id] || "(no answer)";

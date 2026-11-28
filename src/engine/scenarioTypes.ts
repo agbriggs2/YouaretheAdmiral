@@ -161,6 +161,13 @@ export interface AllocationFactors {
   gradeTierShift?: Record<string, number>;
   /** Multiplier applied for each ship of the same class already assigned. Overrides engine defaults. */
   repeatFactor?: Partial<Record<Availability, number>>;
+  /**
+   * Operations releases at most this many warships (counting ships already in the sector). Requests
+   * are filled in order; once the cap is reached a warship preference is refused and a non-warship
+   * of the same category is sent, with `warshipRefusal` as the reason the GM gives.
+   */
+  maxWarships?: number;
+  warshipRefusal?: string;
   note?: string;                                   // shown to the player
 }
 
