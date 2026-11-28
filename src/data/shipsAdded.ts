@@ -7,7 +7,7 @@ export const ADDED_SHIPS: ShipClass[] = [
   // ── Canon ──────────────────────────────────────────────
   {
     id: "sovereign", name: "Sovereign", faction: "Federation", era: "TNG", type: "Heavy Explorer", category: "capital", combatRole: "warship",
-    tags: ["capital", "heavy-combat"], availability: "Rare", status: "Frontline",
+    tags: ["capital", "heavy-combat"], availability: "Ultra-rare", status: "Frontline",
     ratings: { firepower: 10, defense: 10, speed: 9, agility: 5, sensors: 9, science: 8, endurance: 9, logistics: 8, presence: 10 },
     registryRange: [73800, 75999], serviceEntry: 2372, lengthM: 685.7, crew: 855, evacuation: 8000, maxWarp: 9.8,
     weapons: "16× Type XII phaser array; 1× quantum torpedo launcher; 10× photon torpedo launcher", auxiliaryCraft: "14 shuttlecraft; 1 captain's yacht",

@@ -337,8 +337,8 @@ const TIERS: Availability[] = ["Unique", "Ultra-rare", "Rare", "Uncommon", "Comm
 const WEIGHT: Record<string, number> = { Ubiquitous: 5, Common: 4, Uncommon: 2, Rare: 1, "Ultra-rare": 0.1, Unique: 0.25 };
 function sectorFactor(rules: FleetRules, c: ShipClass): number {
   const a = rules.allocation;
-  // An experimental ship is at least as scarce in a sector as a frontline one.
-  const status = a?.statusFactor?.[c.status] ?? (c.status === "Experimental" ? a?.statusFactor?.Frontline : undefined) ?? 1;
+  // An experimental ship is half as easy to get as a frontline one.
+  const status = a?.statusFactor?.[c.status] ?? (c.status === "Experimental" ? (a?.statusFactor?.Frontline ?? 1) * 0.5 : undefined) ?? 1;
   return status * (a?.roleFactor?.[c.combatRole] ?? 1);
 }
 
@@ -348,8 +348,14 @@ function sectorFactor(rules: FleetRules, c: ShipClass): number {
  */
 export function grantChance(rules: FleetRules, c: ShipClass, tierShift = 0, copies = 0): number {
   const chance = { ...DEFAULT_CHANCE, ...(rules.availabilityChance ?? {}) };
-  // Ultra-rare: no grade shift, no floor, and never a second one.
-  if (c.availability === "Ultra-rare") return copies ? 0 : Math.min(chance["Ultra-rare"], chance["Ultra-rare"] * sectorFactor(rules, c));
+  // Ultra-rare: no floor and never a second one. A grade shift doubles or halves the chance (an
+  // experimental ship gets none), rather than moving it a whole tier.
+  if (c.availability === "Ultra-rare") {
+    if (copies) return 0;
+    const shift = c.status === "Experimental" ? 1 : 2 ** tierShift;
+    return Math.min(chance["Ultra-rare"] * 2, chance["Ultra-rare"] * shift * sectorFactor(rules, c));
+  }
+  if (c.status === "Experimental") tierShift = 0; // good answers never improve the odds of an experimental ship
   const i = TIERS.indexOf(c.availability as Availability);
   const tier = TIERS[Math.max(0, Math.min(TIERS.length - 1, (i < 0 ? 2 : i) + tierShift))];
   const base = Math.max(0.05, Math.min(0.95, chance[tier] * sectorFactor(rules, c)));
@@ -397,9 +403,11 @@ export function allocateFleet(rules: FleetRules, req: FleetRequest, catalogue: S
   const copies: Record<string, number> = {};
   for (const e of existing) copies[e.classId] = (copies[e.classId] ?? 0) + 1;
   for (const line of req.lines) {
-    const pool = catalogue.filter((c) => c.category === line.category);
-    if (!pool.length) continue;
-    const pref = pool.find((c) => c.id === line.preferredClassId);
+    const all = catalogue.filter((c) => c.category === line.category);
+    if (!all.length) continue;
+    const pref = all.find((c) => c.id === line.preferredClassId);
+    // Experimental ships are never sent as replacements: only a request by name can bring one.
+    const pool = all.filter((c) => c.status !== "Experimental");
     const label = rules.categories.find((c) => c.id === line.category)?.label ?? line.category;
     for (let i = 0; i < line.count; i++) {
       let pick: ShipClass | undefined;
@@ -409,14 +417,14 @@ export function allocateFleet(rules: FleetRules, req: FleetRequest, catalogue: S
         const w = (c: ShipClass) => (WEIGHT[c.availability] ?? 1) * sectorFactor(rules, c) * repeatFactor(rules, c, copies[c.id] ?? 0) * extra(c);
         const total = list.reduce((n, c) => n + w(c), 0);
         let r = rand() * total;
-        return list.find((c) => (r -= w(c)) < 0) ?? list[list.length - 1];
+        return list.find((c) => (r -= w(c)) < 0) ?? list.filter((c) => w(c) > 0).pop() ?? list[list.length - 1];
       };
       if (!pick && cat?.fallbackCategory) {
         // Scarce category: other classes must win their own roll, else a fallback-category ship.
         const others = pool.filter((c) => c.id !== pref?.id).sort(() => rand() - 0.5);
         pick = others.find((c) => rand() < grantChance(rules, c, tierShift, copies[c.id] ?? 0));
         if (!pick) {
-          const fb = catalogue.filter((c) => c.category === cat.fallbackCategory);
+          const fb = catalogue.filter((c) => c.category === cat.fallbackCategory && c.status !== "Experimental");
           const boost = (c: ShipClass) => cat.fallbackStatusFactor?.[c.status] ?? (c.status === "Experimental" ? cat.fallbackStatusFactor?.Frontline : undefined) ?? 1;
           if (fb.length) pick = weighted(fb, boost);
         }

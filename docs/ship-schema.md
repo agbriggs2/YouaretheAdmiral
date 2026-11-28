@@ -16,17 +16,19 @@
   - **Canon:** Centaur, Challenger, Constellation, Defiant, Intrepid, Norway, Nova, Olympic, Prometheus, Sovereign, Springfield.
   - **ASDB:** Andromeda, Deneva, Hokule'a, Korolev, Mediterranean, Merced, Renaissance, Sequoia, Yorkshire.
 - **New status `Experimental`:** cutting-edge technology, more advanced than the best frontline ships (currently only Prometheus). It counts as frontline wherever a rule asks for frontline ships, including "heavy modern".
-- **New availability `Ultra-rare`,** between Unique and Rare (currently only Prometheus). Getting one is a very rare occurrence; a second is never allocated, so two can only come from a scenario event. Its chance ignores the Q1 grade shift.
+- **New availability `Ultra-rare`,** between Unique and Rare (currently Sovereign and Prometheus). Getting one is a very rare occurrence; a second is never allocated, so two can only come from a scenario event. A grade shift doubles or halves its chance rather than moving it a whole tier.
+- **Experimental ships are only ever sent when requested by name.** They are never sent as replacements or substitutes, and a good grade in the fleet request never improves the odds of getting one. They are also half as easy to get as a frontline ship of the same availability.
+- **Resulting odds under Sector Alpha's rules, per ship requested:** Sovereign 2.4% (1.2% with concerns, 4.8% if commended; about 1.6% as a substitute when a Galaxy is requested). Prometheus 1.2%, whatever the grade.
 
   | Availability | Chance granted | Each extra copy |
   |---|---|---|
   | Unique | 10% | ×0.02 |
-  | Ultra-rare | 5%, before sector factors (2.4% in Sector Alpha's rules) | never |
+  | Ultra-rare | 5%, before sector factors | never |
   | Rare | 30% | ×0.15 |
   | Uncommon | 50% | ×0.5 |
   | Common | 80% | ×0.85 |
   | Ubiquitous | 95% | ×1 |
-- **Review edits from the ship database sheet:** Prometheus is Experimental and Ultra-rare; Hokule'a is Obsolescent, with firepower 4 and defense 5; Andromeda is a light cruiser; Constellation is Rare; Renaissance is Uncommon.
+- **Review edits from the ship database sheet:** Prometheus is Experimental and Ultra-rare; Sovereign is Ultra-rare (still Frontline); Hokule'a is Obsolescent, with firepower 4 and defense 5; Andromeda is a light cruiser; Constellation is Rare; Renaissance is Uncommon.
 - **`maxWarp` is the top speed a ship can hold for a journey,** not its rated burst maximum: Intrepid 9.8 (rated 9.975); Sovereign 9.8.
 - **Scenario year.** Classes whose `serviceEntry` falls after a scenario's year are never offered (for example, Prometheus, 2374, is excluded from Sector Alpha, 2372).
 
