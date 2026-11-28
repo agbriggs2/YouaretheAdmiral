@@ -33,9 +33,10 @@ const plan: ArrivalPlan = { from: "Starbase 14", prompt: "", waves: [{ size: 3, 
 const tally: Record<string, number> = {};
 for (let i = 0; i < 4000; i++) for (const f of holdBack(plan, st, byId).filter((x) => x.unavailable)) tally[`${f.unavailable!.reason}:${f.name}`] = (tally[`${f.unavailable!.reason}:${f.name}`] ?? 0) + 1;
 console.log("      hold-back picks /4000:", JSON.stringify(tally));
-ok(Object.keys(tally).filter((k) => k.startsWith("refit:")).join() === "refit:Venture", "most-capable: Galaxy 74 is the only ship within 90% (the Akira at 60 is not)");
+ok(tally["refit:Thunder"] > 1800 && tally["refit:Venture"] > 1000 && tally["refit:Budapest"] > 600, "most-capable: Akira (warship) first, then Galaxy, then Norway (light cruiser)");
 ok(tally["cargo transfer:Hope"] > 1500 && tally["cargo transfer:Curie"] > 1500, "non-combat: either non-combat ship, about evenly");
-st = { ...st, fleet: holdBack(plan, st, byId, () => 0) };   // deterministic for the rest of the test
+const seq = [0.6, 0]; let si = 0;
+st = { ...st, fleet: holdBack(plan, st, byId, () => seq[si++] ?? 0) };   // deterministic: slot 2 (the Galaxy), first non-combat (Hope)
 const heldNames = st.fleet.filter((f) => f.unavailable).map((f) => f.name);
 ok(heldNames.join() === "Venture,Hope" && st.fleet.find((f) => f.name === "Venture")!.unavailable!.until === 1092, `held ships are unavailable until they arrive: ${heldNames.join(", ")}`);
 ok(firstWaveSize(plan, st.fleet) === 3, "first wave size excludes held ships");
@@ -136,16 +137,16 @@ ok(hit.departed.some((d) => d.name === "Kestrel" && d.fate === "destroyed"), "th
   const { capableSlots, holdBack: hb2 } = await import("../src/engine/mechanics");
   const mk = (ids: string[]) => ids.map((c, i) => ship(`S${i}-${c}`, c));
   const slotNames = (ids: string[], n = 1) => capableSlots(mk(ids), n, byId).map((f) => f.classId).join(",");
-  // Sovereign 78, Galaxy 74, Ambassador 64, Akira 60, Nebula 60
-  ok(slotNames(["sovereign", "galaxy", "ambassador", "akira"]) === "sovereign,galaxy", "90% band: Sovereign 78 and Galaxy 74 (≥70.2); Ambassador 64 out");
-  // Prometheus 61 (Experimental), Intrepid 61, Akira 60, Nebula 60, Ambassador 64 (Second-line)
-  ok(slotNames(["ambassador", "prometheus", "intrepid", "akira", "nebula"]) === "prometheus,intrepid,akira", "slots: Experimental first, then Frontline; capped at 3 (Second-line Ambassador loses its slot)");
-  const fl = mk(["ambassador", "prometheus", "intrepid", "akira", "nebula"]);
+  // Experimental, then warships (regardless of power), then the rest by size, status, rating
+  ok(slotNames(["galaxy", "defiant", "miranda", "achilles"]) === "achilles,defiant,galaxy", "Achilles (Experimental), then Defiant (warship), then Galaxy");
+  ok(slotNames(["excelsior", "nebula", "steamrunner", "galaxy", "ambassador"]) === "galaxy,nebula,ambassador", "no warships: capital and cruiser together, Frontline (Galaxy, Nebula) before Second-line (Ambassador, Excelsior); light cruiser after");
+  ok(slotNames(["galaxy", "nebula", "akira", "sovereign"], 2) === "sovereign,akira,galaxy,nebula", "n = 2 gives four slots");
+  const fl = mk(["ambassador", "prometheus", "intrepid", "akira", "nebula"]);   // slots: Prometheus, Akira, Nebula
   const t: Record<string, number> = {};
   const plan1 = { from: "", prompt: "", waves: [], holdBack: [{ pick: "most-capable" as const, reason: "refit", arriveAt: 1 }] };
   for (let i = 0; i < 10000; i++) { const f = hb2(plan1, { ...st, fleet: fl }, byId).find((x) => x.unavailable)!; t[f.classId] = (t[f.classId] ?? 0) + 1; }
   console.log("      odds /10000:", JSON.stringify(t));
-  ok(Math.abs(t.prometheus - 5000) < 300 && Math.abs(t.intrepid - 3000) < 300 && Math.abs(t.akira - 2000) < 300, "odds 50 / 30 / 20 by slot");
+  ok(Math.abs(t.prometheus - 5000) < 300 && Math.abs(t.akira - 3000) < 300 && Math.abs(t.nebula - 2000) < 300, "odds 50 / 30 / 20 by slot");
 }
 
 console.log(fails ? `\n${fails} FAILED` : "\nAll passed");

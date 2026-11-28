@@ -20,17 +20,24 @@ type ById = Record<string, ShipClass>;
  * the candidate slots (see capableSlots); "non-combat": a random non-combat ship.
  */
 /**
- * The candidate slots for "most-capable" hold-backs: ships within 90% of the best total rating,
- * at most n + 2 of them (n = how many such ships are held back), filled Experimental first, then
- * Frontline, then Second-line and older, strongest first within each. Odds by slot: 50 / 30 / 20.
+ * The candidate slots for "most-capable" hold-backs: the first n + 2 ships (n = how many such ships
+ * are held back) in this order: Experimental ships, then warships, each strongest first regardless
+ * of size; then everything else by size (capital ships and cruisers together, then light cruisers,
+ * scouts, frigates, and science ships and transports), then status, then total rating.
+ * Odds by slot: 50 / 30 / 20.
  */
 export const HOLD_ODDS = [50, 30, 20];
-const STATUS_ORDER = ["Experimental", "Frontline", "Second-line"];
+const SIZE_GROUP: Record<string, number> = { capital: 0, cruiser: 0, "light-cruiser": 1, scout: 2, frigate: 3, science: 4, transport: 4 };
+const STATUS_RANK: Record<string, number> = { Experimental: 0, Frontline: 1, "Second-line": 2, Obsolescent: 3, Reserve: 4 };
 export function capableSlots(fleet: FleetShip[], n: number, byId: ById): FleetShip[] {
-  const score = (f: FleetShip) => totalRating(byId[f.classId]);
-  const best = Math.max(0, ...fleet.map(score));
-  const rank = (f: FleetShip) => { const i = STATUS_ORDER.indexOf(byId[f.classId]?.status ?? ""); return i < 0 ? STATUS_ORDER.length : i; };
-  return fleet.filter((f) => score(f) >= best * 0.9).sort((a, b) => rank(a) - rank(b) || score(b) - score(a)).slice(0, n + 2);
+  const c = (f: FleetShip) => byId[f.classId];
+  const tier = (f: FleetShip) => (c(f)?.status === "Experimental" ? 0 : c(f)?.combatRole === "warship" ? 1 : 2);
+  const score = (f: FleetShip) => totalRating(c(f));
+  return [...fleet].sort((a, b) =>
+    tier(a) - tier(b)
+    || (tier(a) === 2 ? (SIZE_GROUP[c(a)?.category ?? ""] ?? 5) - (SIZE_GROUP[c(b)?.category ?? ""] ?? 5) || (STATUS_RANK[c(a)?.status ?? ""] ?? 5) - (STATUS_RANK[c(b)?.status ?? ""] ?? 5) : 0)
+    || score(b) - score(a),
+  ).slice(0, n + 2);
 }
 
 export function holdBack(plan: ArrivalPlan, state: GameState, byId: ById, rand: () => number = Math.random): FleetShip[] {
