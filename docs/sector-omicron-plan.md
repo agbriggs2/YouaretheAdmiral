@@ -373,7 +373,7 @@ The secret `mw-contact` is revealed here: the Kindred were the ones who called t
 - A briefing for your successor, and a request for up to 3 ships:
   - one combat ship to replace Suuvek's, or to free it back to the line if it survived;
   - two non-combat or small mixed-role ships.
-- The capital ship, if you have one, is reassigned to a wider patrol. It visits the sector every 6–8 weeks and leaves the board marked "reassigned".
+- Your largest combat-capable ship that is not a warship (by hull length), if you have one, is reassigned to a wider patrol. This is flavour to set up the ending, not a penalty. It visits the sector every 6–8 weeks and leaves the board marked "reassigned".
 - Then the debrief and review from Achterberg.
 
 ---
