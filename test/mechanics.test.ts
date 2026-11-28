@@ -1,0 +1,106 @@
+// Engine tests for the Sector Omicron mechanics. Run: npx esbuild test/mechanics.test.ts --bundle --platform=node --outfile=/tmp/t.js && node /tmp/t.js
+import { SHIPS_BY_ID as byId } from "../src/data/ships";
+import type { ArrivalPlan, GameEvent, Scenario } from "../src/engine/scenarioTypes";
+import type { FleetShip, GameState } from "../src/engine/state";
+import { advanceClock, applyEffects, conditionsMet, moveShips, newGame } from "../src/engine/state";
+import { applyLosses, contactsNow, factLines, heldBack, pickVariant, playedEvent, scheduleArrivals, variantFlag } from "../src/engine/mechanics";
+
+let fails = 0;
+const ok = (cond: unknown, label: string) => { console.log(`${cond ? "PASS" : "FAIL"}  ${label}`); if (!cond) fails++; };
+
+const S = {
+  id: "test", title: "Test", version: "0", complexity: "low", era: "TNG", year: 2379,
+  playerRole: { rank: "", title: "", briefing: "" }, setting: { overview: "", assumptions: [] }, factions: [],
+  locations: [
+    { id: "home", name: "D'Noth", kind: "planet", coords: { x: 9, y: 8.8 } },
+    { id: "mw", name: "Miriam's World", kind: "planet", coords: { x: 13.5, y: 9 } },
+    { id: "south", name: "Southern crossing", kind: "border", coords: { x: 10.5, y: 0 } },
+    { id: "hr", name: "Hrattoria", kind: "planet", coords: { x: 15.1, y: 9.4 } },
+    { id: "neb", name: "Azul Nebula", kind: "nebula", coords: { x: 14.4, y: 11.8 } },
+  ],
+  resources: {}, stages: [], gm: { tone: "", improvisation: "" },
+  contacts: [{ id: "hf", name: "Hrattorian task force", description: "2 Hrotai, 4 Hrellis", legs: [{ from: "hr", to: "mw", departAt: 1080, arriveAt: 1147 }], visibleFrom: 1080 }],
+} as unknown as Scenario;
+
+const ship = (name: string, classId: string, extra: Partial<FleetShip> = {}): FleetShip => ({ uid: name, classId, name, assignment: "Patrol", mission: "x", justification: "", addedIn: "q1-fleet", ...extra });
+let st: GameState = { ...newGame(S), starbase: { locationId: "home", orbit: "planet-orbit", reasoning: "" },
+  fleet: [ship("Venture", "galaxy"), ship("Thunder", "akira"), ship("Kestrel", "saber"), ship("Budapest", "norway"), ship("Hope", "olympic"), ship("Curie", "nova"), ship("Ajax", "miranda")] };
+
+// 1. Staggered arrival
+const plan: ArrivalPlan = { from: "Starbase 14", prompt: "", waves: [{ size: 3, arriveAt: 168, label: "First wave" }, { arriveAt: 504, label: "Second wave" }],
+  holdBack: [{ pick: "largest", reason: "refit", arriveAt: 1092, at: "south" }, { pick: "non-combat", reason: "cargo transfer", arriveAt: 1584 }] };
+const held = heldBack(plan, st.fleet, byId);
+ok(held[0].ship.name === "Venture" && held[1].ship.name === "Curie", `held back: largest = ${held[0].ship.name}, last non-combat = ${held[1].ship.name}`);
+st = { ...st, fleet: scheduleArrivals(S, st, plan, ["Thunder", "Kestrel", "Hope"], byId) };
+const r = (n: string) => st.fleet.find((f) => f.name === n)!.route!;
+ok(r("Thunder").arriveAt === 168 && r("Ajax").arriveAt === 504 && r("Venture").to === "south" && r("Venture").arriveAt === 1092 && r("Curie").arriveAt === 1584, "routes: first wave day 7, second day 21, explorer to the southern crossing, transport day 66");
+st = advanceClock(S, st, 192);
+ok(st.fleet.filter((f) => f.location === "home").map((f) => f.name).sort().join() === "Hope,Kestrel,Thunder", "day 8: only the first wave is at the starbase");
+// Arriving ships can't be redirected by orders before they arrive
+const blocked = moveShips(S, st, [{ ship: "Ajax", destination: "mw", task: "go" }], byId);
+ok(blocked.find((f) => f.name === "Ajax")!.route!.to === "home", "a ship still arriving from outside ignores orders");
+
+// 2. Command: tag the courier from a ship-choice, hand it to the ambassador
+st = { ...st, answers: { ...st.answers, "q2-courier": "Kestrel" } };
+st = applyEffects(st, [{ type: "tag-ship", selector: { choice: "q2-courier" }, tag: "courier" }, { type: "set-command", selector: { tagged: "courier" }, commandedBy: "Ambassador Suuvek" }], "q2", byId, undefined, S);
+ok(st.fleet.find((f) => f.name === "Kestrel")!.commandedBy === "Ambassador Suuvek", "courier under Ambassador Suuvek");
+// 3. Scenario move at maximum warp
+st = advanceClock(S, st, 1080);
+st = applyEffects(st, [{ type: "move-ship", selector: { tagged: "courier" }, to: "mw", speed: "maximum", task: "Suuvek to Miriam's World" }], "q3", byId, undefined, S);
+const kr = st.fleet.find((f) => f.name === "Kestrel")!.route!;
+ok(kr.to === "mw" && Math.abs(kr.arriveAt - 1080 - 18.1) < 1.5, `scenario move: Kestrel to Miriam's World at maximum, ${(kr.arriveAt - 1080).toFixed(1)} h`);
+// GM orders move Thunder, Budapest (wave 2, now arrived) to MW at maximum
+st = { ...st, fleet: moveShips(S, st, [{ ship: "Thunder", destination: "mw", speed: "maximum", task: "To Miriam's World" }, { ship: "Budapest", destination: "mw", speed: "maximum", task: "To Miriam's World" }, { ship: "Ajax", destination: "mw", speed: "maximum", task: "x" }], byId) };
+// 4. Contacts
+const c1 = contactsNow(S, { ...st, clock: 1100 }, byId)[0];
+ok(c1?.status.startsWith("In transit → Miriam's World") && /arrives in 2.0 days/.test(c1.status), `contact in transit: ${c1?.status}`);
+ok(contactsNow(S, { ...st, clock: 1000 }, byId).length === 0, "contact hidden before it's visible");
+// 5. At zero hour: counts exclude the ambassador's ship
+st = advanceClock(S, st, 1147);
+const n = (cs: unknown[]) => conditionsMet(st, cs as never, byId);
+ok(n([{ combatVesselsAt: "mw", atLeast: 3 }]) && !n([{ combatVesselsAt: "mw", atLeast: 4 }]), `combat vessels at Miriam's World: 3 (Kestrel not counted while Suuvek commands it)`);
+ok(n([{ heavyModernAt: "mw", present: true }]), "heavy modern present (Akira)");
+st = applyEffects(st, [{ type: "set-command", selector: { tagged: "courier" }, commandedBy: null }], "q4", byId, undefined, S);
+ok(n([{ combatVesselsAt: "mw", atLeast: 4 }]), "retaken courier now counts: 4");
+ok(n([{ flag: "offer", notEquals: "accept" }]), "notEquals on an unset flag");
+
+// 6. Variants: first match wins, and the choice is kept once made
+const ev = { id: "zero", title: "Zero hour", text: "as written", prompts: [], outcomes: [], defaultOutcomeId: "",
+  variants: [
+    { id: "a", conditions: [{ flag: "annex", equals: "oppose" }, { flag: "offer", equals: "accept" }, { combatVesselsAt: "mw", atLeast: 5 }], text: "a" },
+    { id: "b", conditions: [{ flag: "annex", equals: "oppose" }, { flag: "offer", equals: "accept" }], text: "b" },
+    { id: "c", conditions: [{ flag: "annex", equals: "oppose" }, { flag: "offer", equals: "reject" }, { heavyModernAt: "mw", present: true }], text: "c" },
+    { id: "d", conditions: [{ flag: "annex", equals: "allow" }, { flag: "offer", equals: "accept" }], text: "d" },
+    { id: "e", conditions: [], text: "e" },
+  ] } as unknown as GameEvent;
+const v = (annex: string, offer: string, s = st) => pickVariant(ev, { ...s, flags: { ...s.flags, annex, offer } }, byId)?.id;
+ok(v("oppose", "accept") === "b", "oppose + accept + 4 combat vessels → b");
+const five = { ...st, fleet: [...st.fleet, ship("Extra", "excelsior", { location: "mw" })] };
+ok(v("oppose", "accept", five) === "a", "oppose + accept + 5 → a");
+ok(v("oppose", "reject") === "c", "oppose + reject + Akira present → c");
+const light = { ...st, fleet: st.fleet.filter((f) => !["Thunder", "Budapest"].includes(f.name)).concat(ship("Small", "saber", { location: "mw" })) };
+ok(v("oppose", "reject", light) === "e", "oppose + reject + only light ships → e");
+ok(v("allow", "accept") === "d" && v("allow", "reject") === "e", "allow + accept → d; allow + reject → e");
+const kept = { ...st, flags: { ...st.flags, annex: "oppose", offer: "accept", [variantFlag("q4:zero")]: "a" } };
+ok(playedEvent(ev, "q4:zero", kept, byId).text === "a", "a variant chosen on entry is kept, even when the board changes");
+
+// 7. Facts
+const lines = factLines(S, st, [{ kind: "forces", at: "mw" }, { kind: "evacuation", at: "mw", need: 1000 }, { kind: "reach", at: "mw", withinHours: 40 }], byId);
+console.log(lines.map((l) => "      " + l).join("\n"));
+ok(/Combat vessels: 4/.test(lines[0]) && /Evacuation capacity at Miriam's World/.test(lines[1]), "facts: forces and evacuation");
+
+// 8. Losses: capped, only ships present
+let hit = applyLosses(st, "mw", 1, [{ ship: "Thunder", fate: "destroyed" }, { ship: "USS Budapest", fate: "destroyed" }, { ship: "Hope", fate: "destroyed" }], "Lost in action", "q4:zero", "q4", byId);
+ok(hit.departed.map((d) => d.name).join() === "Thunder" && hit.fleet.find((f) => f.name === "Budapest")!.condition === "damaged", "losses capped at 1 destroyed; the rest damaged");
+ok(hit.fleet.find((f) => f.name === "Hope")!.condition !== "damaged" && !hit.departed.some((d) => d.name === "Hope"), "a ship not at the battle is untouched");
+
+// 9. Seizure: hostile control, scenario route, GM orders ignored
+st = applyEffects(st, [{ type: "set-command", selector: { tagged: "courier" }, commandedBy: "the Kindred", hostile: true }, { type: "move-ship", selector: { tagged: "courier" }, to: "neb", speed: 8, task: "Seized; heading into the Azul Nebula" }], "q5", byId, undefined, S);
+const k = st.fleet.find((f) => f.name === "Kestrel")!;
+ok(k.hostileControl && k.route?.to === "neb", "seized courier on a scripted route to the nebula");
+ok(moveShips(S, st, [{ ship: "Kestrel", destination: "home", task: "x" }], byId).find((f) => f.name === "Kestrel")!.route?.to === "neb", "orders can't move a seized ship");
+hit = applyEffects(st, [{ type: "remove-ships", selector: { tagged: "courier" }, count: 1, reason: "destroyed by its hijackers", fate: "destroyed" }], "q5", byId);
+ok(hit.departed.some((d) => d.name === "Kestrel" && d.fate === "destroyed"), "the tagged ship can be destroyed wherever it is");
+
+console.log(fails ? `\n${fails} FAILED` : "\nAll passed");
+process.exit(fails ? 1 : 0);

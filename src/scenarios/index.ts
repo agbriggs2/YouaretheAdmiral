@@ -1,5 +1,6 @@
 import type { Scenario } from "../engine/scenarioTypes";
 import { sectorAlpha } from "./sectorAlpha";
+import { engineTest } from "./engineTest";
 
 /** Every scenario the menu offers, in play order. One without a `scenario` isn't built yet. */
 export interface ScenarioEntry {
@@ -9,6 +10,8 @@ export interface ScenarioEntry {
   complexity: string;
   blurb: string;
   scenario?: Scenario;
+  /** Shown only while testing tools are on. */
+  devOnly?: boolean;
 }
 
 export const SCENARIOS: ScenarioEntry[] = [
@@ -26,5 +29,14 @@ export const SCENARIOS: ScenarioEntry[] = [
     year: 2372,
     complexity: "Medium",
     blurb: "Your next command, and the first with branching storylines: what you decide changes what happens next.",
+  },
+  {
+    id: engineTest.id,
+    title: "Engine test",
+    year: engineTest.year,
+    complexity: "Test",
+    blurb: "Testing only: staggered arrivals, a ship under an ambassador's command, a branching battle and tracked contacts.",
+    scenario: engineTest,
+    devOnly: true,
   },
 ];

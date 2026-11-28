@@ -8,6 +8,7 @@ import { advanceClock, activeFactions, moveShips, allocateFleet, applyEffects, c
 import { saveUndo, readUndo, clearUndo } from "../engine/dev";
 import { AssignedFleet } from "./AssignedFleet";
 import { resolve, writeReview } from "../engine/gm";
+import { applyLosses, factLines, pickVariant, playedEvent, variantFlag } from "../engine/mechanics";
 import { unitTime } from "../engine/travel";
 
 interface Props {
@@ -39,6 +40,9 @@ type Unit = {
   defaultOutcomeId: string;
   gmNotes?: string;
   onEnter?: import("../engine/scenarioTypes").Effect[];
+  afterEffects?: import("../engine/scenarioTypes").Effect[];
+  facts?: import("../engine/scenarioTypes").Fact[];
+  event?: import("../engine/scenarioTypes").GameEvent;   // as written, for picking a variant on entry
 };
 
 function errorText(e: unknown): string {
@@ -131,12 +135,16 @@ export function StageView({ scenario, stage, state, byId, setState, onContinue, 
       prompts: stage.prompts, outcomes: stage.review.outcomes, defaultOutcomeId: stage.review.defaultOutcomeId, gmNotes: stage.review.gmNotes,
     });
   }
-  for (const ev of stage.events ?? []) {
-    if (!conditionsMet(state, ev.conditions, byId)) continue;
+  for (const written of stage.events ?? []) {
+    if (!conditionsMet(state, written.conditions, byId)) continue;
+    const key = `${stage.id}:${written.id}`;
+    // A branching scene plays as the variant chosen when it opened.
+    const ev = playedEvent(written, key, state, byId);
     units.push({
-      key: `${stage.id}:${ev.id}`, eventId: ev.id, from: ev.from ?? "", title: ev.title, text: ev.text, at: unitTime(stage, ev),
+      key, eventId: ev.id, from: ev.from ?? "", title: ev.title, text: ev.text, at: unitTime(stage, ev),
       prompts: ev.prompts.filter((p) => SUPPORTED.includes(p.kind)),
       outcomes: ev.outcomes, defaultOutcomeId: ev.defaultOutcomeId, onEnter: ev.onEnter,
+      afterEffects: ev.afterEffects, facts: ev.facts, event: written,
       gmNotes: [ev.gmNotes, ...(ev.conditionalNotes ?? []).filter((n) => conditionsMet(state, n.conditions, byId)).map((n) => n.note), ...(ev.recall ?? []).map((r) => `${r.label}: ${(state.answers[r.promptId] ?? "").trim() || "(the admiral gave none)"}`)].filter(Boolean).join("\n- "),
     });
   }
@@ -176,12 +184,20 @@ export function StageView({ scenario, stage, state, byId, setState, onContinue, 
         stage, event: u.eventId ? stage.events?.find((e) => e.id === u.eventId) : undefined,
         from: u.from, title: u.title, situation: lostText(u, u.text) || stage.briefing, prompts: u.prompts,
         outcomes: u.outcomes, defaultOutcomeId: u.defaultOutcomeId, gmNotes: u.gmNotes,
+        facts: factLines(scenario, working, u.facts, byId).slice(0, -1),
       });
       setState((s) => {
-        // Ship moves and new characters from the GM, then the outcome's effects.
-        const moved = moveShips(scenario, s, r.shipUpdates ?? [], byId);
-        const base = { ...s, fleet: moved, cast: [...s.cast, ...(r.newCharacters ?? []).filter((c) => !s.cast.some((x) => x.name === c.name))] };
-        const after = applyEffects(base, r.outcome.effects, stage.id, byId);
+        // A choice with a flag records the option picked, for later conditions.
+        const flags = { ...s.flags };
+        for (const p of u.prompts) if (p.kind === "choice" && p.flag) {
+          const o = p.options.find((x) => x.label === s.answers[p.id]);
+          if (o) flags[p.flag] = o.id;
+        }
+        // Battle losses first (among the ships that were there), then the GM's ship moves and new characters, then the outcome's effects.
+        const hit = r.outcome.losses ? applyLosses({ ...s, flags }, r.outcome.losses.at, r.outcome.losses.maxDestroyed, r.losses ?? [], `Lost in action: ${u.title}`, u.key, stage.id, byId) : { ...s, flags };
+        const moved = moveShips(scenario, hit, r.shipUpdates ?? [], byId);
+        const base = { ...hit, fleet: moved, cast: [...hit.cast, ...(r.newCharacters ?? []).filter((c) => !hit.cast.some((x) => x.name === c.name))] };
+        const after = applyEffects(applyEffects(base, r.outcome.effects, stage.id, byId, u.key, scenario), u.afterEffects, stage.id, byId, u.key, scenario);
         const t: Transmission = {
           stageId: stage.id, eventId: u.eventId, outcomeId: r.outcome.id, outcomeLabel: r.outcome.label,
           from: r.speaker ?? u.from, subject: r.subject, body: r.body, offline: r.offline,
@@ -206,14 +222,20 @@ export function StageView({ scenario, stage, state, byId, setState, onContinue, 
   const openKey = openUnit?.key;
   useEffect(() => {
     // Opening a scene moves the sector clock to its time; ships whose journeys are done arrive.
-    if (openUnit && (!state.submitted[`${openUnit.key}:seen`] || (state.clock ?? 0) < openUnit.at)) {
-      const u = openUnit;
-      setState((s) => ({ ...advanceClock(scenario, s, u.at), submitted: { ...s.submitted, [`${u.key}:seen`]: true } }));
-    }
-    if (!openUnit?.onEnter?.length) return;
-    setState((s) => s.submitted[`${openUnit.key}:entered`] ? s : {
-      ...applyEffects(s, openUnit.onEnter, stage.id, byId, openUnit.key),
-      submitted: { ...s.submitted, [`${openUnit.key}:entered`]: true },
+    if (!openUnit) return;
+    const u = openUnit;
+    setState((s0) => {
+      let s = s0;
+      if (!s.submitted[`${u.key}:seen`] || (s.clock ?? 0) < u.at) s = { ...advanceClock(scenario, s, u.at), submitted: { ...s.submitted, [`${u.key}:seen`]: true } };
+      // A branching scene picks its variant now, with the clock at the scene's time, and keeps it.
+      if (u.event?.variants?.length && s.flags[variantFlag(u.key)] === undefined) {
+        s = { ...s, flags: { ...s.flags, [variantFlag(u.key)]: pickVariant(u.event, s, byId)?.id ?? "as-written" } };
+      }
+      if (!s.submitted[`${u.key}:entered`]) {
+        const onEnter = u.event ? playedEvent(u.event, u.key, s, byId).onEnter : u.onEnter;
+        if (onEnter?.length) s = { ...applyEffects(s, onEnter, stage.id, byId, u.key, scenario), submitted: { ...s.submitted, [`${u.key}:entered`]: true } };
+      }
+      return s;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openKey]);
@@ -282,7 +304,13 @@ export function StageView({ scenario, stage, state, byId, setState, onContinue, 
               <>
                 <p className="tx-meta">{u.from ? `Report · ${u.from}` : "Report"}</p>
                 <h2>{u.title}</h2>
-                <p>{lostText(u, u.text)}</p>
+                {lostText(u, u.text).split(/\n+/).map((para, k) => <p key={k}>{para}</p>)}
+                {!done && u.facts?.length ? (
+                  <div className="facts">
+                    <p className="tx-meta">Status</p>
+                    <ul>{factLines(scenario, state, u.facts, byId).map((l) => <li key={l}>{l}</li>)}</ul>
+                  </div>
+                ) : null}
               </>
             ) : (
               <h2><span className="step">{i + 1}</span>{u.title}</h2>
@@ -294,7 +322,7 @@ export function StageView({ scenario, stage, state, byId, setState, onContinue, 
                   <ReinforcementForm p={p} state={state} rules={rules} catalogue={catalogue} locked={done || busy === u.key} setState={setState} />
                 ) : p.kind === "ship-choice" ? (
                   <div className="orbit" role="radiogroup">
-                    {state.fleet.map((f) => (
+                    {state.fleet.filter((f) => !f.hostileControl && !(f.route?.fromOutside && f.route.arriveAt > (state.clock ?? 0))).map((f) => (
                       <label key={f.uid} className={`radio${state.answers[p.id] === f.name ? " on" : ""}`}>
                         <input type="radio" name={p.id} disabled={done} checked={state.answers[p.id] === f.name} onChange={() => setState((s) => ({ ...s, answers: { ...s.answers, [p.id]: f.name } }))} />
                         {f.name} <span className="muted">· {byId[f.classId]?.name}</span>

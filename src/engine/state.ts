@@ -3,7 +3,7 @@ import type { Coords } from "./travel";
 import { distanceLy, formatDuration, locationCoords, speedToWarp, travelHours } from "./travel";
 import type { Availability, Condition, Effect, FleetRules, Scenario, ShipSelector } from "./scenarioTypes";
 import type { ShipClass } from "./shipTypes";
-import { totalRating, isSingleOnly } from "./shipTypes";
+import { totalRating, isSingleOnly, isCombatVessel, isHeavyModern } from "./shipTypes";
 
 export interface FleetShip {
   uid: string;
@@ -23,6 +23,11 @@ export interface FleetShip {
   route?: Route;                 // timed journey, when in transit
   condition?: "operational" | "damaged";  // shown on the ship board
   task?: string;                 // what the ship is doing right now
+  /** Someone other than the admiral commands it (an ambassador; hijackers). Absent: the admiral. */
+  commandedBy?: string;
+  /** Seized: neither the admiral nor the GM's ship orders can move it; only the scenario can. */
+  hostileControl?: boolean;
+  tags?: string[];               // set by the scenario (tag-ship)
 }
 
 /** A timed journey: from a point (or from outside the sector) to a location. */
@@ -211,14 +216,16 @@ export function shipCoords(s: Scenario, state: GameState, f: FleetShip): Coords 
 export interface ShipOrder { ship: string; destination?: string; speed?: unknown; task: string }
 
 /** Apply the GM's ship orders: a new destination starts a timed journey; arrival is the engine's job. */
-export function moveShips(s: Scenario, state: GameState, orders: ShipOrder[], byId: Record<string, ShipClass>): FleetShip[] {
+export function moveShips(s: Scenario, state: GameState, orders: ShipOrder[], byId: Record<string, ShipClass>, byScenario = false): FleetShip[] {
   const now = state.clock ?? 0;
   return state.fleet.map((f) => {
     const o = orders.find((x) => x.ship.toLowerCase() === f.name.toLowerCase());
     if (!o) return f;
+    // Seized ships, and ships still on their way into the sector, go where the scenario says, not where orders say.
+    if (!byScenario && (f.hostileControl || (f.route?.fromOutside && f.route.arriveAt > now))) return f;
     const task = o.task || f.task;
     const heading = f.route?.to ?? (f.location === TRANSIT ? f.destination : f.location);
-    const travelling = /^en route|^returning|^heading|^under way|^moving|^on the way|^diverted|^proceeding|^setting course/i;
+    const travelling = /^en route|^returning|^heading|^under way|^moving|^on the way|^diverted|^proceeding|^setting course|^to [A-Z]/i;
     if (!o.destination || o.destination === heading) {
       // Already there: don't let travel wording stick to a ship that isn't moving.
       const here = f.location !== TRANSIT && travelling.test(task ?? "");
@@ -240,7 +247,8 @@ export function advanceClock(s: Scenario, state: GameState, to: number): GameSta
   const fleet = state.fleet.map((f) => {
     if (!f.route || f.route.arriveAt > clock) return f;
     const where = s.locations.find((l) => l.id === f.route!.to)?.name ?? f.route.to;
-    const task = !f.task || /^en route|^returning|^heading|^under way|^arriving|^moving|^on the way|^diverted|^proceeding|^setting course/i.test(f.task) ? `On station at ${where}` : f.task;
+    const task = f.route.fromOutside ? `Arrived at ${where}; awaiting orders`
+      : !f.task || /^en route|^returning|^heading|^under way|^arriving|^moving|^on the way|^diverted|^proceeding|^setting course|^to [A-Z]/i.test(f.task) ? `On station at ${where}` : f.task;
     return { ...f, location: f.route.to, destination: undefined, route: undefined, task };
   });
   return { ...state, clock, fleet };
@@ -480,13 +488,34 @@ function selectShips(state: GameState, sel: ShipSelector, count: number, byId: R
     const pick = fleet.filter((f) => f.assignment === sel.assignment).sort((a, b) => score(a) - score(b));
     return (pick.length ? pick : selectShips(state, "weakest-combat", count, byId)).slice(0, count);
   }
+  if ("tagged" in sel) return fleet.filter((f) => (f.tags ?? []).includes(sel.tagged)).slice(0, count);
+  if ("choice" in sel) {
+    const name = (state.answers[sel.choice] ?? "").toLowerCase();
+    return fleet.filter((f) => f.name.toLowerCase() === name).slice(0, count);
+  }
   return fleet.filter((f) => f.addedIn === sel.addedIn).slice(0, count);
 }
 
-export function applyEffects(state: GameState, effects: Effect[] | undefined, stageId: string, byId: Record<string, ShipClass>, sourceKey?: string): GameState {
+export function applyEffects(state: GameState, effects: Effect[] | undefined, stageId: string, byId: Record<string, ShipClass>, sourceKey?: string, scn?: Scenario): GameState {
   let s = state;
   for (const e of effects ?? []) {
     switch (e.type) {
+      case "tag-ship": {
+        const ids = new Set(selectShips(s, e.selector, 99, byId).map((g) => g.uid));
+        s = { ...s, fleet: s.fleet.map((f) => ids.has(f.uid) && !(f.tags ?? []).includes(e.tag) ? { ...f, tags: [...(f.tags ?? []), e.tag] } : f) };
+        break;
+      }
+      case "set-command": {
+        const ids = new Set(selectShips(s, e.selector, 99, byId).map((g) => g.uid));
+        s = { ...s, fleet: s.fleet.map((f) => ids.has(f.uid) ? { ...f, commandedBy: e.commandedBy ?? undefined, hostileControl: e.commandedBy ? !!e.hostile || undefined : undefined } : f) };
+        break;
+      }
+      case "move-ship": {
+        if (!scn) break;
+        const names = selectShips(s, e.selector, 99, byId).map((g) => g.name);
+        s = { ...s, fleet: moveShips(scn, s, names.map((ship) => ({ ship, destination: e.to, speed: e.speed, task: e.task })), byId, true) };
+        break;
+      }
       case "set-flag":
         s = { ...s, flags: { ...s.flags, [e.flag]: e.value } };
         break;
@@ -519,9 +548,19 @@ export function applyEffects(state: GameState, effects: Effect[] | undefined, st
 
 // ── Conditions ─────────────────────────────────────────
 
+/** Ships under the admiral's own command that have arrived at a place (not in transit). */
+export function shipsAt(state: GameState, at: string): FleetShip[] {
+  return state.fleet.filter((f) => f.location === at && !f.route && !f.commandedBy);
+}
+
 export function conditionsMet(state: GameState, conds: Condition[] | undefined, byId: Record<string, ShipClass>): boolean {
   return (conds ?? []).every((c) => {
-    if ("flag" in c) return state.flags[c.flag] === c.equals;
+    if ("flag" in c) return "notEquals" in c ? state.flags[c.flag] !== c.notEquals : state.flags[c.flag] === c.equals;
+    if ("combatVesselsAt" in c) {
+      const n = shipsAt(state, c.combatVesselsAt).filter((f) => isCombatVessel(byId[f.classId])).length;
+      return (c.atLeast === undefined || n >= c.atLeast) && (c.atMost === undefined || n <= c.atMost);
+    }
+    if ("heavyModernAt" in c) return shipsAt(state, c.heavyModernAt).some((f) => isHeavyModern(byId[f.classId])) === c.present;
     if ("standing" in c) {
       const v = state.standings[c.standing] ?? 0;
       return (c.atLeast === undefined || v >= c.atLeast) && (c.atMost === undefined || v <= c.atMost);

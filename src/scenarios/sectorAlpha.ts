@@ -28,6 +28,16 @@ export const sectorAlpha: Scenario = {
   setting: {
     overview:
       "A frontier sector bordering an isolated alien power. A vast, mostly harmless nebula dominates the map. Three inhabited systems share a rudimentary trade network; a fourth world, Class-L, lies unexplored across the border.",
+    map: {
+      regions: [{ fill: "M520 0 C 540 120, 505 260, 560 420 L680 420 L680 0 Z", edge: "M520 0 C 540 120, 505 260, 560 420", label: "Border power", labelAt: [668, 30] }],
+      nebulae: [{ x: 4.41, y: 5.88, rx: 3.97, ry: 3.53 }, { x: 3.53, y: 7.06, rx: 2.35, ry: 1.76 }],
+      lanes: [["tekanan-iii", "lysara", "kestu-ix", "tekanan-iii"]],
+      labels: {
+        nebula: { short: "Really Big Nebula" }, "open-space": { short: "Open space", position: "right" }, "class-l": { short: "Class-L world" },
+        border: { short: "Border", position: "right" }, lysara: { short: "Lysara" },
+      },
+      stars: [{ x: 7.38, y: 9.53, r: 7 }, { x: 7.74, y: 9.94, r: 5, opacity: 0.8 }],
+    },
     assumptions: [
       "The Really Big Nebula is enormous and largely harmless, but it is an excellent place to hide.",
       "Across the border lies an alien power that has kept to itself for several decades. Its military strength is unknown.",

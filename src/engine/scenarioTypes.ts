@@ -33,6 +33,23 @@ export interface Scenario {
   cast?: CastEntry[];
   /** Who writes the end-of-sector review, and what to weigh. */
   debrief?: { from: string; gmNotes?: string };
+  /** Other powers' fleets the admiral can track: shown on the board and given to the GM while visible. */
+  contacts?: Contact[];
+}
+
+/**
+ * A foreign force on the move. Its position is worked out from its legs and the clock;
+ * it shows on the board from `visibleFrom` (hours since the posting began) while its conditions hold.
+ */
+export interface Contact {
+  id: string;
+  name: string;                  // "Hrattorian task force"
+  factionId?: string;
+  description: string;           // "2 Hrotai, 4 Hrellis and troop transports"
+  legs: { from: string; to: string; departAt: number; arriveAt: number }[];  // location ids; hours since the posting began
+  visibleFrom: number;
+  visibleUntil?: number;
+  conditions?: Condition[];
 }
 
 export interface CastEntry {
@@ -47,7 +64,26 @@ export interface CastEntry {
 export interface Setting {
   overview: string;
   assumptions: string[];         // facts the player is told up front
-  map?: { imageUrl?: string; caption?: string };
+  map?: MapArt;
+}
+
+/**
+ * How the schematic map is drawn. Locations are placed from their coords (34 px per light-year,
+ * x to the right, y downward on screen); this adds the scenery. Path strings are in those pixels.
+ */
+export interface MapArt {
+  imageUrl?: string;
+  caption?: string;
+  /** Shaded areas and their edges, e.g. space beyond a border. */
+  regions?: { fill?: string; edge?: string; label?: string; labelAt?: [number, number] }[];
+  /** Nebula clouds: centre and radii in light-years. */
+  nebulae?: { x: number; y: number; rx: number; ry: number }[];
+  /** Trade lanes: chains of location ids. */
+  lanes?: string[][];
+  /** Label text and placement per location id. */
+  labels?: Record<string, { short?: string; position?: "above" | "below" | "right" | "left" }>;
+  /** Extra stars (e.g. a binary companion): centre in light-years, radius in pixels. */
+  stars?: { x: number; y: number; r: number; opacity?: number }[];
 }
 
 export interface Faction {
@@ -91,6 +127,8 @@ export interface Resources {
 
 export interface FleetRules {
   maxShips: number;
+  /** When the assigned ships actually arrive. Absent: all are at the starbase at once. */
+  arrival?: ArrivalPlan;
   tagLimits?: { tag: string; max: number; label: string }[];
   roleMinimums?: { combatRole: CombatRole; min: number; label: string }[];
   justificationRequired?: ("capital" | "non-combat" | "all")[];
@@ -123,6 +161,17 @@ export interface PostureRule {
   effects: Effect[];
   gmNote: string;                // how characters should react
   hint: string;                  // what the player is told up front
+}
+
+/**
+ * Staggered arrival. Held-back ships are picked first; the player then chooses which
+ * of the rest come in the first wave, and the others follow in later waves.
+ */
+export interface ArrivalPlan {
+  from: string;                  // "Starbase 14": shown in each arriving ship's task
+  holdBack?: { pick: "largest" | "non-combat"; reason: string; arriveAt: number; at?: string; task?: string }[];  // arriveAt: hours; at: a location id (default the starbase)
+  waves: { size?: number; arriveAt: number; label: string }[];   // the last wave takes whatever remains
+  prompt: string;                // shown above the wave choice
 }
 
 /** Ultra-rare: rarer than Rare. One is a rare stroke of luck; a second is never allocated (only a scenario event can add one). */
@@ -183,7 +232,8 @@ export type Prompt =
   | { id: string; kind: "fleet-builder"; text: string; mode: "initial" | "add"; addRules?: AddRules }
   | { id: string; kind: "fleet-request"; text: string }
   | { id: string; kind: "starbase-placement"; text: string }
-  | { id: string; kind: "choice"; text: string; options: { id: string; label: string }[] }
+  /** flag: once sent, the chosen option's id is stored in this flag, for conditions. */
+  | { id: string; kind: "choice"; text: string; options: { id: string; label: string }[]; flag?: string }
   /** Request specific reinforcements; the engine allocates them like the opening fleet. */
   | { id: string; kind: "reinforcement"; text: string; slots: ReinforcementSlot[]; arrivesInHours?: number }
   /** Pick one ship from the player's current fleet. */
@@ -217,7 +267,38 @@ export interface GameEvent {
   conditionalNotes?: { conditions: Condition[]; note: string }[];
   /** Earlier answers the GM is shown for this scene, for continuity only. */
   recall?: { promptId: string; label: string }[];
+  /**
+   * Branching versions of the scene. When it opens, the first variant whose conditions hold
+   * is chosen and kept; its fields replace the event's own. None matching: the event as written.
+   */
+  variants?: EventVariant[];
+  /** Effects applied after the reply, whichever outcome was chosen. */
+  afterEffects?: Effect[];
+  /** Facts the game works out when the scene opens, shown to the admiral and the GM. */
+  facts?: Fact[];
 }
+
+export interface EventVariant {
+  id: string;
+  conditions: Condition[];
+  title?: string;
+  from?: string;
+  text?: string;
+  prompts?: Prompt[];
+  outcomes?: Outcome[];
+  defaultOutcomeId?: string;
+  gmNotes?: string;
+  facts?: Fact[];
+  onEnter?: Effect[];
+}
+
+export type Fact =
+  /** Starfleet ships at a place right now (arrived, not in transit), with combat vessels counted. */
+  | { kind: "forces"; at: string }
+  /** Evacuation capacity of the ships at a place, against what is needed. */
+  | { kind: "evacuation"; at: string; need: number }
+  /** Which ships could reach a place within so many hours, at cruise or at maximum. */
+  | { kind: "reach"; at: string; withinHours: number };
 
 export interface Outcome {
   id: string;
@@ -225,6 +306,8 @@ export interface Outcome {
   criteria: string;              // for the GM: which player responses fall here
   effects?: Effect[];
   reactions?: string;            // how characters should react (GM direction)
+  /** A battle: the GM names which Starfleet ships at this place are destroyed or damaged, at most this many destroyed. */
+  losses?: { at: string; maxDestroyed: number };
 }
 
 // ── Effects and conditions ─────────────────────────────
@@ -234,16 +317,29 @@ export type Effect =
   | { type: "adjust-standing"; factionId: string; delta: number }
   | { type: "remove-ships"; selector: ShipSelector; count: number; reason: string; fate?: "destroyed" | "reassigned" }
   | { type: "reveal"; secretId: string }
-  | { type: "log"; text: string };
+  | { type: "log"; text: string }
+  /** Mark ships so later effects and conditions can find them, e.g. the ambassador's courier. */
+  | { type: "tag-ship"; selector: ShipSelector; tag: string }
+  /** Put ships under someone else's command (null: back under the admiral). hostile: seized, and not Starfleet's to move. */
+  | { type: "set-command"; selector: ShipSelector; commandedBy: string | null; hostile?: boolean }
+  /** The scenario moves ships: a timed journey like any other. */
+  | { type: "move-ship"; selector: ShipSelector; to: string; speed?: string | number; task: string };
 
 export type ShipSelector =
   | "strongest"                  // highest total rating (ties: longer hull)
   | "weakest-combat"
   | { assignment: string }       // e.g. ships the player assigned to "patrol"
-  | { addedIn: string };         // ships added by a given prompt id
+  | { addedIn: string }          // ships added by a given prompt id
+  | { tagged: string }           // ships marked with tag-ship
+  | { choice: string };          // the ship picked in a ship-choice prompt
 
 export type Condition =
   | { flag: string; equals: string | number | boolean }
+  | { flag: string; notEquals: string | number | boolean }
+  /** Combat vessels (warships and combat-capable ships) under the admiral's command at a place, not in transit. */
+  | { combatVesselsAt: string; atLeast?: number; atMost?: number }
+  /** Whether a heavy modern ship under the admiral's command is at a place. */
+  | { heavyModernAt: string; present: boolean }
   | { standing: string; atLeast?: number; atMost?: number }
   | { fleetHasTag: string };
 

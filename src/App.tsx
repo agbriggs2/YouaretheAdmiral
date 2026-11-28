@@ -11,6 +11,7 @@ import { isDev, toggleDev } from "./engine/dev";
 import { mapProblems, stageTime } from "./engine/travel";
 import { campaignHtml, campaignText } from "./engine/exportCampaign";
 import { getSample, gradeStage, writeReply } from "./engine/gm";
+import { contactsNow, firstWaveSize, heldBack, scheduleArrivals } from "./engine/mechanics";
 import { loadGame, saveLocal, saveRemote } from "./engine/storage";
 
 const ORBIT_LABEL: Record<string, string> = { "planet-orbit": "In planetary orbit", "star-orbit": "In orbit of the star", "open-space": "In open space" };
@@ -130,9 +131,9 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
         const graded = await gradeStage(S, q1, working, SHIPS_BY_ID);
         const shift = RULES.allocation?.gradeTierShift?.[graded.id] ?? 0;
         const fleet = crewShips(S, working, allocateFleet(RULES, working.fleetRequest, CATALOGUE, "q1-fleet", shift), SHIPS_BY_ID);
-        working = applyEffects({ ...working, fleet }, graded.effects, "q1", SHIPS_BY_ID);
+        working = applyEffects({ ...working, fleet }, graded.effects, "q1", SHIPS_BY_ID, undefined, S);
         if (RULES.posture && postureTriggered(RULES, fleet, SHIPS_BY_ID)) {
-          working = applyEffects(working, [...RULES.posture.effects, { type: "set-flag", flag: RULES.posture.flag, value: "heavy" }], "q1", SHIPS_BY_ID);
+          working = applyEffects(working, [...RULES.posture.effects, { type: "set-flag", flag: RULES.posture.flag, value: "heavy" }], "q1", SHIPS_BY_ID, undefined, S);
         }
         working = { ...working, flags: { ...working.flags, "q1-outcome": graded.id }, submitted: { ...working.submitted, q1alloc: true } };
         setState(working);
@@ -158,12 +159,22 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
       if (!st) return s;
       // Weeks pass between questions: the clock moves on and ships whose journeys are done arrive.
       const arrived = advanceClock(S, { ...s, fleet: arriveAll(S, s) }, stageTime(st));
-      const next = applyEffects(arrived, st.onEnter, st.id, SHIPS_BY_ID);
+      const next = applyEffects(arrived, st.onEnter, st.id, SHIPS_BY_ID, undefined, S);
       return { ...next, stageIndex: i };
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
-  const continueToQ2 = advance;
+  // Staggered arrival: Starfleet holds some ships back, and the admiral picks the first wave.
+  const plan = RULES.arrival;
+  const held = plan ? heldBack(plan, state.fleet, SHIPS_BY_ID) : [];
+  const waveSize = plan ? firstWaveSize(plan, state.fleet, SHIPS_BY_ID) : 0;
+  const firstWave: string[] = (() => { try { return JSON.parse(state.answers["q1-waves"] || "[]"); } catch { return []; } })().filter((id: string) => state.fleet.some((f) => f.uid === id) && !held.some((h) => h.ship.uid === id));
+  const wavesOk = !plan || firstWave.length === waveSize;
+  const toggleWave = (id: string) => setAnswer("q1-waves", JSON.stringify(firstWave.includes(id) ? firstWave.filter((x) => x !== id) : firstWave.length < waveSize ? [...firstWave, id] : firstWave));
+  const continueToQ2 = () => {
+    if (plan) setState((s) => ({ ...s, fleet: scheduleArrivals(S, s, plan, firstWave, SHIPS_BY_ID) }));
+    advance();
+  };
 
   const reset = () => {
     setState(newGame(S));
@@ -310,8 +321,29 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
                   <h2><span className="step">4</span>Your assigned fleet</h2>
                   <p>Starfleet has assigned these ships. Name them if you like, then give each one a duty and a primary mission.</p>
                   <AssignedFleet fleet={state.fleet} byId={SHIPS_BY_ID} assignments={RULES.assignments} locked={false} onChange={(fleet) => setState((s) => ({ ...s, fleet }))} />
-                  <ul className="checklist"><li className={dutyCheck.ok ? "ok" : ""}>{dutyCheck.label} <span className="muted">· {dutyCheck.detail}</span></li></ul>
-                  <button type="button" className="btn primary" disabled={!dutyCheck.ok} onClick={continueToQ2}>Continue to Question Two</button>
+                  {plan && (
+                    <div className="waves">
+                      <h3 className="sub">Movement order</h3>
+                      <p>{plan.prompt}</p>
+                      {held.map((h) => <p key={h.ship.uid} className="sector-note"><b>{h.ship.name}</b> ({SHIPS_BY_ID[h.ship.classId]?.name} class): {h.rule.reason}</p>)}
+                      <p className="muted small-text">Choose {waveSize} ship{waveSize === 1 ? "" : "s"} for the {plan.waves[0].label.toLowerCase()}. {plan.waves.slice(1).map((w) => w.label).join(" and ")} follow{plan.waves.length > 2 ? "" : "s"} with the rest.</p>
+                      <ul className="wave-pick">
+                        {state.fleet.filter((f) => !held.some((h) => h.ship.uid === f.uid)).map((f) => (
+                          <li key={f.uid}>
+                            <label className={`radio${firstWave.includes(f.uid) ? " on" : ""}`}>
+                              <input type="checkbox" checked={firstWave.includes(f.uid)} disabled={!firstWave.includes(f.uid) && firstWave.length >= waveSize} onChange={() => toggleWave(f.uid)} />
+                              {f.name} <span className="muted">· {SHIPS_BY_ID[f.classId]?.name}{f.assignment ? ` · ${f.assignment}` : ""}</span>
+                            </label>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  <ul className="checklist">
+                    <li className={dutyCheck.ok ? "ok" : ""}>{dutyCheck.label} <span className="muted">· {dutyCheck.detail}</span></li>
+                    {plan && <li className={wavesOk ? "ok" : ""}>{plan.waves[0].label} chosen <span className="muted">· {firstWave.length} of {waveSize}</span></li>}
+                  </ul>
+                  <button type="button" className="btn primary" disabled={!dutyCheck.ok || !wavesOk} onClick={continueToQ2}>Continue to Question Two</button>
                 </section>
               )}
             </>
@@ -345,7 +377,8 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
         <aside className="col-side">
           <div className="side-sticky">
             <div className="map-wrap">
-              <SectorMap locations={S.locations} starbase={state.starbase} focus={mapFocus} onPick={state.stageIndex === 0 && !q1Done ? pickLocation : undefined} />
+              <SectorMap locations={S.locations} art={S.setting.map} title={S.title} starbase={state.starbase} focus={mapFocus} onPick={state.stageIndex === 0 && !q1Done ? pickLocation : undefined}
+                contacts={contactsNow(S, state, SHIPS_BY_ID).filter((c) => c.coords && !c.at).map((c) => ({ id: c.contact.id, name: c.contact.name, x: c.coords!.x, y: c.coords!.y }))} />
               <p className="map-cap">
                 {sbLoc ? <>Starbase: <b>{sbLoc.name}</b>{state.starbase.orbit ? `, ${ORBIT_LABEL[state.starbase.orbit].toLowerCase()}` : " (choose an orbit)"}</> : "Schematic map. Pick a starbase location."}
               </p>
@@ -362,13 +395,27 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
                   {boardShips(state, SHIPS_BY_ID).map(({ ship: f, destroyed, reason }) => (
                     <li key={f.uid} className={destroyed ? "destroyed" : f.condition === "damaged" ? "damaged" : undefined}>
                       <span className="r-name">{f.name}{f.registry && <span className="reg"> {f.registry}</span>}{destroyed && <span className="tag lost">Destroyed</span>}{!destroyed && f.condition === "damaged" && <span className="tag hurt">Damaged</span>}</span>
-                      <span className="muted">{SHIPS_BY_ID[f.classId]?.name} · Capt. {f.captain ?? "unassigned"}</span>
+                      <span className="muted">{SHIPS_BY_ID[f.classId]?.name} · Capt. {f.captain ?? "unassigned"}{!destroyed && f.commandedBy && <span className={`tag ${f.hostileControl ? "lost" : "cmd"}`}>{f.hostileControl ? `Seized: ${f.commandedBy}` : `Under ${f.commandedBy}`}</span>}</span>
                       <span className="r-pos">{destroyed ? reason : <><b>{whereText(S, state, f)}</b>{f.task ? ` · ${f.task}` : ""}</>}</span>
                     </li>
                   ))}
                 </ul>
               )}
             </div>
+            {contactsNow(S, state, SHIPS_BY_ID).length > 0 && (
+              <div className="roster contacts">
+                <h3 className="sub">Tracked contacts</h3>
+                <ul className="board">
+                  {contactsNow(S, state, SHIPS_BY_ID).map((c) => (
+                    <li key={c.contact.id}>
+                      <span className="r-name">{c.contact.name}</span>
+                      <span className="muted">{c.contact.description}</span>
+                      <span className="r-pos"><b>{c.status}</b></span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {castSeen(S, state).length > 0 && (
               <details className="who">
                 <summary>Who's who</summary>

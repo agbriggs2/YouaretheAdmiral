@@ -353,6 +353,7 @@ details > summary { color: var(--lc-blue); font-family: var(--lc-font); text-tra
 .map-cap { font-family: var(--lc-font); text-transform: uppercase; letter-spacing: 0.04em; color: var(--lc-tan); border-top: 0; }
 .map-label { font-family: Antonio, sans-serif; text-transform: uppercase; fill: var(--lc-tan); }
 .map-region { fill: var(--lc-red); font-family: Antonio, sans-serif; }
+.map-contact { fill: var(--lc-red); font-family: Antonio, sans-serif; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; }
 .roster { border: 0; border-left: 14px solid var(--lc-lilac); border-top: 8px solid var(--lc-lilac); border-top-left-radius: 34px; border-radius: 34px 0 0 0; padding: 6px 4px 10px 16px; }
 .board-head .disclose { color: var(--lc-lilac); font-family: var(--lc-font); text-transform: uppercase; letter-spacing: 0.05em; }
 .board li { border-bottom: 1px solid #22222f; }
@@ -362,6 +363,15 @@ details > summary { color: var(--lc-blue); font-family: var(--lc-font); text-tra
 .tag { font-family: var(--lc-font); border-radius: 999px; padding: 0 8px; }
 .tag.lost { background: var(--lc-red); color: #000; }
 .tag.hurt { background: var(--lc-gold); color: #000; }
+.tag.cmd { background: var(--lc-blue); color: #000; margin-left: 6px; font-size: 13px; }
+.roster.contacts { border-color: var(--lc-red); margin-top: 12px; }
+.roster.contacts h3 { color: var(--lc-red); font-family: var(--lc-font); text-transform: uppercase; letter-spacing: 0.05em; }
+.roster.contacts .r-name { color: var(--lc-red); }
+.facts { background: #0d0d16; border-left: 8px solid var(--lc-blue); border-radius: 0 18px 18px 0; padding: 8px 14px; margin: 10px 0; }
+.facts ul { margin: 4px 0 0; padding-left: 18px; }
+.facts li { margin: 3px 0; font-size: 15px; }
+.wave-pick { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.waves { margin: 14px 0; }
 .who { border-left: 14px solid var(--lc-violet); border-bottom: 8px solid var(--lc-violet); border-bottom-left-radius: 34px; padding: 4px 4px 12px 16px; }
 .who summary { color: var(--lc-violet); font-family: var(--lc-font); text-transform: uppercase; letter-spacing: 0.05em; }
 .who h4 { color: var(--lc-peach); font-family: var(--lc-font); }

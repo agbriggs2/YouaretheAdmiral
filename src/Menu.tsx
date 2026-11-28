@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { SCENARIOS, type ScenarioEntry } from "./scenarios";
 import type { GameState } from "./engine/state";
 import { loadGame } from "./engine/storage";
+import { isDev } from "./engine/dev";
 
 type Status = { kind: "new" } | { kind: "progress"; where: string } | { kind: "complete" } | { kind: "loading" };
 
@@ -35,7 +36,7 @@ export function Menu({ onPlay }: { onPlay: (id: string) => void }) {
         </div>
       </header>
       <main className="menu-list">
-        {SCENARIOS.map((e, i) => {
+        {SCENARIOS.filter((e) => !e.devOnly || isDev()).map((e, i) => {
           const st = status[e.id];
           const ready = !!e.scenario;
           return (

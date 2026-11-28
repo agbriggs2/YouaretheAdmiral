@@ -5,6 +5,8 @@ import type { CastMember } from "./state";
 import { TRANSIT, activeFactions, castSeen, locationName, readLines, shipCoords, standingLabel } from "./state";
 import type { ShipOrder } from "./state";
 import { cruiseWarp, distanceLy, formatClock, formatDuration, maxWarp, travelHours, unitTime } from "./travel";
+import type { Loss } from "./mechanics";
+import { contactsText } from "./mechanics";
 
 /* The platform's "ask Claude" capability. Absent outside claude.ai. */
 type SampleFn = (input: string, opts?: Record<string, unknown>) => Promise<{ text: string }>;
@@ -170,7 +172,9 @@ function campaignSoFar(s: Scenario, state: GameState, byId: ById): string {
   const fleet = state.fleet.map((f) => {
     const c = byId[f.classId];
     const r = c?.ratings;
-    return `- ${f.name}, ${c?.name ?? f.classId} class (${c?.type ?? ""}; firepower ${r?.firepower}, defense ${r?.defense}, speed ${r?.speed}, sensors ${r?.sensors}, science ${r?.science}, logistics ${r?.logistics}). Registry ${f.registry ?? "unassigned"}. Captain ${f.captain ?? "(unnamed)"}. Duty: ${f.assignment || "none"}. Mission: ${f.mission || "none"}. ${positionText(s, state, f, c)} CURRENT TASK: ${f.task || "none"}.`;
+    const command = f.hostileControl ? ` SEIZED: held by ${f.commandedBy}; no one's orders move it.` : f.commandedBy ? ` COMMANDED BY ${f.commandedBy}, not the admiral.` : "";
+    const arriving = f.route?.fromOutside && f.route.arriveAt > (state.clock ?? 0) ? " Still on its way into the sector: it can't be redirected until it arrives." : "";
+    return `- ${f.name}, ${c?.name ?? f.classId} class (${c?.type ?? ""}; ${c?.combatRole ?? ""}; firepower ${r?.firepower}, defense ${r?.defense}, speed ${r?.speed}, sensors ${r?.sensors}, science ${r?.science}, logistics ${r?.logistics}; evacuation ${c?.evacuation ?? "?"}). Registry ${f.registry ?? "unassigned"}. Captain ${f.captain ?? "(unnamed)"}.${f.condition === "damaged" ? " DAMAGED." : ""}${command} Duty: ${f.assignment || "none"}. Mission: ${f.mission || "none"}. ${positionText(s, state, f, c)}${arriving} CURRENT TASK: ${f.task || "none"}.`;
   }).join("\n");
   const departed = state.departed.map((d) => `- ${d.name} (${byId[d.classId]?.name ?? d.classId} class): ${d.reason}`).join("\n");
   const history = state.transmissions.map((t) => `- ${t.subject} (from ${t.from}): outcome "${t.outcomeLabel}"`).join("\n");
@@ -178,7 +182,8 @@ function campaignSoFar(s: Scenario, state: GameState, byId: ById): string {
   return `THE CAMPAIGN SO FAR
 Admiral's stated priorities (from the first stage): ${priorities || "(none)"}
 Starbase: ${sb ? sb.name : "none"}${state.starbase.orbit ? `, ${state.starbase.orbit.replace("-", " ")}` : ""}.
-Current fleet (only these ships exist; orders naming other ships cannot be carried out). Positions, journeys and travel times are exact and kept by the game: a ship can only act where it is, and a ship ordered elsewhere gets there no sooner than its travel time.
+Current fleet (only these ships exist; orders naming other ships cannot be carried out). Positions, journeys and travel times are exact and kept by the game: a ship can only act where it is, and a ship ordered elsewhere gets there no sooner than its travel time.${state.fleet.some((f) => f.commandedBy) ? `
+A ship COMMANDED BY someone else follows that commander, not the admiral. The admiral may ask the commander to move it or do something; the commander decides, in character, agreeing to reasonable requests and saying so. When the commander would move it (on a request, or on their own judgment as the scenario notes describe), give the move in shipUpdates, and have the commander give the admiral notice of it. A SEIZED ship cannot be moved by anyone's orders.` : ""}
 ${fleet || "(none)"}
 ${departed ? `Ships no longer available:\n${departed}\n` : ""}Earlier results:
 ${history || "(none)"}`;
@@ -241,6 +246,8 @@ function timeText(s: Scenario, state: GameState, inp: ResolveInput): string {
 }
 
 export interface ResolveInput {
+  /** Facts the game worked out for this scene (forces present, evacuation capacity, who can arrive in time). */
+  facts?: string[];
   stage: Stage;
   event?: GameEvent;
   from: string;
@@ -253,7 +260,7 @@ export interface ResolveInput {
 }
 
 /** Pick one authored outcome for the player's orders and write the in-character reply. */
-export async function resolve(s: Scenario, state: GameState, byId: ById, inp: ResolveInput): Promise<{ outcome: Outcome; subject: string; body: string; offline?: boolean; shipUpdates?: ShipUpdate[]; newCharacters?: CastMember[]; speaker?: string }> {
+export async function resolve(s: Scenario, state: GameState, byId: ById, inp: ResolveInput): Promise<{ outcome: Outcome; subject: string; body: string; offline?: boolean; shipUpdates?: ShipUpdate[]; newCharacters?: CastMember[]; speaker?: string; losses?: Loss[] }> {
   const def = inp.outcomes.find((o) => o.id === inp.defaultOutcomeId) ?? inp.outcomes[0];
   const sample = await getSample();
   if (!sample) {
@@ -299,7 +306,7 @@ ${resultsSoFar || "(none)"}
 
 TIME
 ${timeText(s, state, inp)}
-
+${inp.facts?.length ? `\nFACTS WORKED OUT BY THE GAME (exact; judge the orders against these, and never contradict them)\n${inp.facts.map((f) => `- ${f}`).join("\n")}\n` : ""}${contactsText(s, state, byId) ? `\n${contactsText(s, state, byId)}\n` : ""}
 SITUATION: ${inp.title}${inp.from ? ` (reported by ${inp.from})` : ""}
 ${inp.situation}
 
@@ -309,20 +316,23 @@ ${orders}
 YOUR TASK
 1. Decide which one outcome below best fits the admiral's orders. Judge the reasoning and whether the ships named can plausibly do what is asked, given their duties and capabilities. When the admiral gives an assessment or report, judge whether it fits WHERE THINGS STAND NOW, not whether it ticks every box in the question. Pick the closest outcome; it doesn't have to match perfectly. Be fair, not flattering: characters can be unhappy, and a sound decision can still disappoint someone.
 2. Write the in-character reply from ${inp.from || "the relevant party"} (or the captain carrying out the orders, if more fitting; say who in "speaker"), addressed to the admiral, showing how events unfold under that outcome. Refer to specific ships and details from the orders. The reply must reflect everything the admiral actually ordered or offered, even under an unfavourable outcome: never contradict or ignore it (for example, don't have characters still short of supplies the admiral just sent). Do not state any standing changes or game terms. ${brief ? "This is one scene in a fast-moving sequence and the admiral's orders are brief: reply in under 140 words, as a live exchange, and do not jump ahead to later events." : "Under 250 words."} Plain text, short paragraphs, no headings or bullet points.
-3. Give the ship orders: for each ship these orders send somewhere, its destination (one of: ${locationIds(s)}), its speed (cruise unless the orders say otherwise or the situation is urgent), and its task, e.g. "En route to Lysara". For a ship given a new task where it already is, give just the task. The game works out the journey and arrival; when your reply mentions when a ship will arrive, use its travel time above. Ships not mentioned carry on as they are.
+${inp.outcomes.some((o) => o.losses) ? `3a. A battle. If the outcome you choose allows losses (its LOSSES note says how many), list in "losses" each Starfleet ship at the battle that is destroyed or damaged, consistent with the forces involved, the admiral's plan and the outcome: [{"ship": "<exact ship name>", "fate": "destroyed" or "damaged"}]. Only ships actually at the battle can be hit. Never exceed the number destroyed that the outcome allows; an empty list is fine if no ship is hurt. Your reply must match the losses you list.
+` : ""}3. Give the ship orders: for each ship these orders send somewhere, its destination (one of: ${locationIds(s)}), its speed (cruise unless the orders say otherwise or the situation is urgent), and its task, e.g. "En route to Lysara". For a ship given a new task where it already is, give just the task. The game works out the journey and arrival; when your reply mentions when a ship will arrive, use its travel time above. Ships not mentioned carry on as they are.
 
 OUTCOMES
-${inp.outcomes.map((o) => `- id "${o.id}" (${o.label}): ${o.criteria} How characters react: ${o.reactions ?? ""}`).join("\n")}
+${inp.outcomes.map((o) => `- id "${o.id}" (${o.label}): ${o.criteria} How characters react: ${o.reactions ?? ""}${o.losses ? ` LOSSES: battle at ${locationName(s, o.losses.at)}; at most ${o.losses.maxDestroyed} Starfleet ship${o.losses.maxDestroyed === 1 ? "" : "s"} destroyed${o.losses.maxDestroyed === 0 ? " (damage only)" : ""}.` : ""}`).join("\n")}
 
-Respond with only a JSON object: {"outcomeId": "<one id from the list>", "subject": "<short message subject>", "body": "<the in-character message>", ${EXTRAS_SPEC}}`;
+Respond with only a JSON object: {"outcomeId": "<one id from the list>", "subject": "<short message subject>", "body": "<the in-character message>", ${EXTRAS_SPEC}${inp.outcomes.some((o) => o.losses) ? `, "losses": [ ... ]` : ""}}`;
   const res = await sample(prompt, { modelTier: "complex", cache: false });
   const data = parseJson(res.text);
   const outcome = inp.outcomes.find((o) => o.id === data?.outcomeId) ?? def;
+  const losses = Array.isArray(data?.losses) ? (data!.losses as Record<string, unknown>[]).filter((l) => typeof l?.ship === "string" && (l.fate === "destroyed" || l.fate === "damaged")).map((l) => ({ ship: l.ship as string, fate: l.fate as Loss["fate"] })) : [];
   return {
     outcome,
     subject: typeof data?.subject === "string" ? data.subject : inp.title,
     body: typeof data?.body === "string" ? data.body : res.text,
     ...extras(s, state, data),
+    losses,
   };
 }
 
