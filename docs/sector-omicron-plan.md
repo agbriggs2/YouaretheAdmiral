@@ -275,7 +275,7 @@ An untracked nebula squadron appears here **as a surprise**.
 | d | Allow and accept | Annexation, then insurgency, a crackdown and expulsions. The Torveth feel double-crossed. Prompt: as in your text. |
 | e | Allow and reject; **or** oppose and reject without a heavy modern Starfleet ship present (none, or only light ships) | A Torvethi–Hrattorian battle; each loses about half its ships; a ceasefire mediated by Suuvek. Any light Starfleet ships present can't tip the balance; at most they take damage. Prompt: as in your text, worded to fit whether you intervened. |
 
-**"Heavy modern ship"** (for c against e) will be defined in the ship database work: any warship of any size, or a frontline combat-capable ship of cruiser size or larger. Within Omicron's rules that means an Akira, Defiant, Achilles, Galaxy or Nebula (Sovereign and Prometheus are banned). A single one is enough.
+**"Heavy modern ship"** (for c against e) will be defined in the ship database work: a frontline (or experimental) warship of any size, or a frontline combat-capable ship of cruiser size or larger. Within Omicron's rules that means an Akira, Defiant, Achilles, Galaxy or Nebula (Sovereign and Prometheus are banned). A single one is enough.
 
 **Combat judging (b, and c lightly)**
 

@@ -70,11 +70,10 @@ export function isCombatVessel(c?: ShipClass): boolean {
   return !!c && c.combatRole !== "non-combat";
 }
 
-/** Heavy modern ship: any warship, or a frontline (or experimental) combat-capable ship of cruiser size or larger. */
+/** Heavy modern ship: a frontline (or experimental) warship of any size, or a frontline combat-capable ship of cruiser size or larger. */
 export function isHeavyModern(c?: ShipClass): boolean {
-  if (!c) return false;
-  if (c.combatRole === "warship") return true;
-  return (c.status === "Frontline" || c.status === "Experimental") && isCombatVessel(c) && (c.category === "cruiser" || c.category === "capital");
+  if (!c || !(c.status === "Frontline" || c.status === "Experimental")) return false;
+  return c.combatRole === "warship" || (isCombatVessel(c) && (c.category === "cruiser" || c.category === "capital"));
 }
 
 export function totalRating(s: ShipClass): number {

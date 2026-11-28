@@ -7,7 +7,7 @@
   - **non-combat:** defensive armament only. It never counts as a combat vessel.
 - **Derived terms** (in `shipTypes.ts`):
   - **Combat vessel** = warship or combat-capable.
-  - **Heavy modern ship** = any warship, of any size; or a combat-capable ship that is Frontline or Experimental and of cruiser size or larger. Currently: Akira, Defiant, Sovereign, Prometheus, Achilles (warships); Galaxy, Nebula.
+  - **Heavy modern ship** = a Frontline (or Experimental) warship of any size, or a Frontline (or Experimental) combat-capable ship of cruiser size or larger. Currently: Akira, Defiant, Sovereign, Prometheus, Achilles (warships); Galaxy, Nebula.
 - **New tags:**
   - `heavy-combat` (Sovereign, Prometheus), for scenario bans such as Sector Omicron's;
   - `escort`, `medical`, `supply`, `multi-vector`.
