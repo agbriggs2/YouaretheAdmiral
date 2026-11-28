@@ -1,8 +1,12 @@
 import { useEffect, useState } from "react";
 import { SCENARIOS, type ScenarioEntry } from "./scenarios";
 import type { GameState } from "./engine/state";
-import { loadGame } from "./engine/storage";
-import { isDev } from "./engine/dev";
+import { migrate, newGame } from "./engine/state";
+import { loadGame, saveLocal, saveRemote } from "./engine/storage";
+import { clearUndo, isDev } from "./engine/dev";
+import { campaignHtml } from "./engine/exportCampaign";
+import { saveFile } from "./engine/download";
+import { SHIPS_BY_ID } from "./data/ships";
 
 type Status = { kind: "new" } | { kind: "progress"; where: string } | { kind: "complete" } | { kind: "loading" };
 
@@ -18,13 +22,45 @@ function statusOf(entry: ScenarioEntry, g: GameState | null): Status {
 
 export function Menu({ onPlay }: { onPlay: (id: string) => void }) {
   const [status, setStatus] = useState<Record<string, Status>>(() => Object.fromEntries(SCENARIOS.map((e) => [e.id, { kind: e.scenario ? "loading" : "new" }])));
+  const [games, setGames] = useState<Record<string, GameState | null>>({});
+  const [confirm, setConfirm] = useState<string | null>(null);
+  const [note, setNote] = useState<Record<string, string>>({});
 
   useEffect(() => {
     for (const e of SCENARIOS) {
       if (!e.scenario) continue;
-      loadGame(e.id).then((g) => setStatus((s) => ({ ...s, [e.id]: statusOf(e, g) })));
+      loadGame(e.id).then((g) => {
+        setGames((s) => ({ ...s, [e.id]: g }));
+        setStatus((s) => ({ ...s, [e.id]: statusOf(e, g) }));
+      });
     }
   }, []);
+
+  /** Download the campaign record of a saved game, as the in-game Export button does. */
+  const exportGame = async (e: ScenarioEntry) => {
+    const g = games[e.id];
+    if (!e.scenario || !g) return;
+    try {
+      const st = migrate(e.scenario, { ...newGame(e.scenario), ...g }, SHIPS_BY_ID);
+      const r = await saveFile(`${e.id}-campaign.html`, campaignHtml(e.scenario, st, SHIPS_BY_ID));
+      setNote((n) => ({ ...n, [e.id]: r === "saved" ? "Campaign record saved." : "Downloading the campaign record." }));
+    } catch {
+      setNote((n) => ({ ...n, [e.id]: "The file wasn't saved. Open the posting and use Copy as text instead." }));
+    }
+  };
+
+  /** Erase a posting's progress: a fresh game is saved over it. */
+  const restart = (e: ScenarioEntry) => {
+    if (!e.scenario) return;
+    const fresh = newGame(e.scenario);
+    saveLocal(fresh);
+    saveRemote(fresh);
+    clearUndo(e.id);
+    setGames((s) => ({ ...s, [e.id]: fresh }));
+    setStatus((s) => ({ ...s, [e.id]: { kind: "new" } }));
+    setConfirm(null);
+    setNote((n) => ({ ...n, [e.id]: "Progress erased. The posting starts fresh." }));
+  };
 
   return (
     <div className="app menu">
@@ -56,9 +92,23 @@ export function Menu({ onPlay }: { onPlay: (id: string) => void }) {
                     </button>
                     {st.kind === "progress" && <span className="muted">In progress · {st.where}</span>}
                     {st.kind === "complete" && <span className="muted">Posting complete</span>}
+                    {st.kind !== "new" && confirm !== e.id && (
+                      <span className="menu-tools">
+                        <button type="button" className="btn small" onClick={() => exportGame(e)}>Export record</button>
+                        <button type="button" className="btn small" onClick={() => setConfirm(e.id)}>Restart</button>
+                      </span>
+                    )}
                   </>
                 )}
               </div>
+              {confirm === e.id && (
+                <div className="confirm-row">
+                  <span>Erase your progress in {e.title} and start over? This can't be undone; export the record first if you want to keep it.</span>
+                  <button type="button" className="btn small danger" onClick={() => restart(e)}>Erase and restart</button>
+                  <button type="button" className="btn small" onClick={() => setConfirm(null)}>Cancel</button>
+                </div>
+              )}
+              {note[e.id] && <p className="muted small-text">{note[e.id]}</p>}
             </section>
           );
         })}

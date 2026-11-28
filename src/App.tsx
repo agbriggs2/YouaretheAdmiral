@@ -10,6 +10,7 @@ import { activeFactions, advanceClock, allocateFleet, applyEffects, arriveAll, b
 import { isDev, toggleDev } from "./engine/dev";
 import { mapProblems, stageTime } from "./engine/travel";
 import { campaignHtml, campaignText } from "./engine/exportCampaign";
+import { saveFile } from "./engine/download";
 import { getSample, gradeStage, writeReply } from "./engine/gm";
 import { contactsNow, firstWaveSize, holdBack, scheduleArrivals } from "./engine/mechanics";
 import { loadGame, saveLocal, saveRemote } from "./engine/storage";
@@ -54,21 +55,7 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
     const html = campaignHtml(S, state, SHIPS_BY_ID);
     const filename = `${S.id}-campaign.html`;
     try {
-      // Inside Claude the page saves through the platform; elsewhere, a plain download link.
-      const downloads = window.claude?.use ? (await window.claude.use("downloads").catch(() => null)) as { save: (f: { filename: string; data: string }) => Promise<unknown> } | null : null;
-      if (downloads) {
-        await downloads.save({ filename, data: html });
-        setExportNote("Campaign record saved.");
-        return;
-      }
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([html], { type: "text/html" }));
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-      setExportNote("Downloading the campaign record.");
+      setExportNote((await saveFile(filename, html)) === "saved" ? "Campaign record saved." : "Downloading the campaign record.");
     } catch {
       setExportNote("The file wasn't saved. Use Copy as text instead.");
     }
