@@ -128,7 +128,7 @@ Unchanged in substance from your text, with Omicron's own fleet rules:
   - no heavy combat ships;
   - exactly 2 non-combat ships;
   - a flagship.
-- **New, q1-waves:** Starfleet's movement order. One of your most capable ships (picked at random, the strongest likeliest) is finishing a refit and will come in via the southern lanes later. One of your two non-combat ships is held at Starbase 14 (detained with Ferengi smugglers) and arrives only in Q5. This bites on the evacuation in Q3 and Q4. The other eight ships travel in two waves of four. **You choose which four ships come first:**
+- **New, q1-waves:** Starfleet's movement order. One of your most capable ships (picked at random, the strongest likeliest) is finishing a refit and will come in via the southern lanes later. One of your two non-combat ships is held at Starbase 14 (detained by a cargo dispute with Ferengi traders) and arrives only in Q5. This bites on the evacuation in Q3 and Q4. The other eight ships travel in two waves of four. **You choose which four ships come first:**
   - first wave: arrives at the starbase on day 7;
   - second wave: arrives on day 21.
 
