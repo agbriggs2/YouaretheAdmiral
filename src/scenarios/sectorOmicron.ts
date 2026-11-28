@@ -30,20 +30,21 @@ export const sectorOmicron: Scenario = {
     rank: "Rear Admiral",
     title: "Commander, Sector Omicron",
     briefing:
-      "Starfleet has given you command of Sector Omicron, on the Federation's core-ward border. Federation influence here declined during the Dominion War, and it is up to you to restore it: balance the Federation's goals and ideals against those of several independent, sometimes hostile, powers, and keep the peace.",
+      "From the Office of the Chief of Starfleet Operations: You are assigned to command Sector Omicron, on the Federation's core-ward frontier. Our presence in the region was reduced to a few patrols during the Dominion War, and the Federation's standing has declined with it. Your orders are to restore that standing: protect the Federation's interests and its newest member, respect the independence of the region's non-aligned worlds, and keep the peace among them.",
   },
   setting: {
     overview:
       "A border sector a week from Starbase 14 and several weeks from Earth at high warp. D'Noth, a recent Federation member, depends on trade. Beyond the border, Hrattoria and Torven II have only just declared a cease-fire after a long war of attrition, and Miriam's World is a small, isolationist human colony. Other than the occasional Ferengi trader, the Federation is the only outside power with a presence here.",
     assumptions: [
-      "The sector is essentially flat and 20 light-years on a side. At warp 9 a ship crosses it in a little under five days.",
-      "The nearest Starfleet facility is Starbase 14, a week away. The sector is equally far from the other Alpha and Beta Quadrant powers.",
-      "D'Noth is a recently admitted member of the Federation. So far its membership has raised no issues or controversies.",
-      "The Azul Nebula is a simple cloud of interstellar gas: harmless, but a good place to hide things. Surveys of the nebula must be made from inside it.",
-      "The space beyond the Federation border is unaligned and mostly unexplored.",
-      "Hrattoria and Torven II recently declared a cease-fire in a long, bloody war of attrition that ended with both sides using interstellar weapons of mass destruction. Each world's population once numbered over six billion.",
-      "Both Hrattoria and Torven II trade with D'Noth, though they raid each other's convoys. The D'Noth depend on that trade and want the Federation to focus on improving it.",
-      "Miriam's World is a neutral human colony of a fundamentalist religious sect that shuns modern technology. Outwardly tolerant of settlers outside the order, though hardly friendly to them, it avoids contact with the wider galaxy and has no formal ties with the Federation.",
+      "Sector Omicron lies on the Federation's core-ward border, several weeks from Earth at high warp. The nearest Starfleet facility is Starbase 14, one week away.",
+      "The sector is effectively a single plane, twenty light-years across. A ship at warp 9 crosses it in just under five days.",
+      "No other major power maintains a presence in the sector. Ferengi traders pass through from time to time.",
+      "D'Noth was admitted to the Federation recently. Its membership has raised no difficulties so far.",
+      "The Azul Nebula is a cloud of harmless interstellar gas that our sensors cannot penetrate from outside. Any survey must be made from within it.",
+      "Space beyond the Federation border is unaligned and largely uncharted.",
+      "Hrattoria and Torven II have lately agreed a cease-fire, ending a long war of attrition in which both sides used interstellar weapons of mass destruction. Each world's population once exceeded six billion.",
+      "Both worlds trade with D'Noth, and both raid each other's convoys. The D'Noth government depends on that trade and has asked that Starfleet make its protection a priority.",
+      "Miriam's World is a neutral colony of a fundamentalist human sect that rejects modern technology. It tolerates settlers outside the faith, coolly, avoids outside contact and has no formal relations with the Federation.",
     ],
     map: {
       // Unaligned space east of the border.
@@ -121,8 +122,8 @@ export const sectorOmicron: Scenario = {
       population: "4,500",
       government: "Religious fundamentalism",
       technology: "18th-century Earth",
-      military: [{ description: "none" }],
-      resources: "Abundant natural resources. Settlers outside the sect are tolerated but can't take part in government or civil society.",
+      military: [{ description: "None" }],
+      resources: "Abundant natural resources. Settlers outside the sect are tolerated but may not take part in government or civil society.",
       traits: [
         "Earth-originated, low-technology and isolationist: wants nothing from the outside galaxy.",
         "Mostly human, with a mix of other Federation and non-aligned species among the settlers.",
@@ -148,29 +149,34 @@ export const sectorOmicron: Scenario = {
       nonCombatMax: 2,
       justificationRequired: ["capital", "non-combat"],
       flagship: true,
+      requestHints: {
+        disposition: "e.g. Safeguard D'Noth and its convoys, monitor the cease-fire, keep a discreet watch on Miriam's World, and chart the Azul Nebula.",
+        purpose: "e.g. Escort D'Noth convoys on the Hrattoria run",
+        capitalPurpose: "Why this command needs a large explorer",
+      },
       assignments: ["Patrol", "Escort", "Border watch", "Science and survey", "Diplomacy", "Transport and logistics", "Starbase defense", "Reserve"],
       categories: [
-        { id: "explorer", label: "Large explorer", description: "Galaxy, Nebula or Ambassador class. At most one, and hard to get: if Starfleet can't spare one, it sends a cruiser. Justify it in its purpose.", capital: true, classes: ["galaxy", "nebula", "ambassador"], fallbackCategory: "cruiser", fallbackStatusFactor: { Frontline: 3 } },
-        { id: "combat", label: "Combat-optimised ship", description: "Akira, Defiant or Achilles class. At most two. Sovereign and Prometheus class heavy combat ships aren't available for this sector.", max: 2, classes: ["akira", "defiant", "achilles"] },
+        { id: "explorer", label: "Large explorer", description: "Galaxy, Nebula or Ambassador class. At most one, and scarce: if Operations cannot spare one, a cruiser will be assigned instead. Justify it in its mission.", capital: true, classes: ["galaxy", "nebula", "ambassador"], fallbackCategory: "cruiser", fallbackStatusFactor: { Frontline: 3 } },
+        { id: "combat", label: "Combat-optimised ship", description: "Akira, Defiant or Achilles class. At most two. Sovereign and Prometheus class heavy combat ships will not be released to this command.", max: 2, classes: ["akira", "defiant", "achilles"] },
         { id: "cruiser", label: "Cruiser", description: "Large multi-role ships." },
         { id: "light-cruiser", label: "Light cruiser", description: "Medium-sized ships between cruisers and frigates." },
         { id: "frigate", label: "Frigate", description: "Smaller ships for patrol and escort." },
         { id: "scout", label: "Scout", description: "Long-range reconnaissance and survey." },
-        { id: "science", label: "Science vessel", description: "Dedicated research and survey ships. Explain its presence and use.", nonCombat: true },
-        { id: "transport", label: "Transport", description: "Personnel, cargo, medical and evacuation ships. Explain its presence and use.", nonCombat: true },
+        { id: "science", label: "Science vessel", description: "Dedicated research and survey ships. Explain its presence and use in its mission.", nonCombat: true },
+        { id: "transport", label: "Transport", description: "Personnel, cargo, medical and evacuation ships. Explain its presence and use in its mission.", nonCombat: true },
       ],
       allocation: {
         statusFactor: { Frontline: 0.7, "Second-line": 1, Obsolescent: 1.2, Reserve: 1 },
         roleFactor: { warship: 0.8, "combat-capable": 1, "non-combat": 1.1 },
         gradeTierShift: { commended: 1, approved: 0, "approved-with-concerns": -1 },
-        note: "Starfleet is still rebuilding after the Dominion War, and frontline ships are scarce on this border. A well-argued plan improves your odds.",
+        note: "Starfleet Operations advisory: frontline hulls remain in short supply following the Dominion War. A well-argued requirement improves the chance of receiving the classes you ask for.",
       },
       arrival: {
         from: "Starbase 14",
-        prompt: "Your ships are mustering at Starbase 14, a week away, and Starfleet will send them on in two waves. Choose which four come first; the rest follow two weeks later.",
+        prompt: "Movement orders. Your ships are mustering at Starbase 14, one week out, and will proceed to the sector in two groups. Designate the four to sail with the first; the remainder follow two weeks later.",
         holdBack: [
-          { pick: "most-capable", reason: "finishing a refit at Starbase 14; will join you by the southern lanes in about six weeks", arriveAt: T0 + 12, at: "south", task: "Refit complete; joining via the southern lanes" },
-          { pick: "non-combat", reason: "held at Starbase 14 by a cargo dispute with Ferengi traders; Starfleet expects it in about two months", arriveAt: 66 * DAY, at: "dnoth", task: "Released at last from Starbase 14" },
+          { pick: "most-capable", reason: "completing a refit at Starbase 14; expected to join you by the southern lanes in about six weeks", arriveAt: T0 + 12, at: "south", task: "Refit complete; joining via the southern lanes" },
+          { pick: "non-combat", reason: "detained at Starbase 14 pending settlement of a cargo dispute with Ferengi traders; expected in about two months", arriveAt: 66 * DAY, at: "dnoth", task: "Released at last from Starbase 14" },
         ],
         waves: [
           { size: 4, arriveAt: 7 * DAY, label: "First wave" },
@@ -179,7 +185,7 @@ export const sectorOmicron: Scenario = {
       },
     },
     starbase: {
-      description: "A small frontier starbase, equivalent to Starbase 173. It can defend itself against all but heavy attack and is a very visible Federation presence wherever it is placed: in orbit of a planet, of a star, or in deep space, so long as it is inside the Federation border.",
+      description: "Starfleet Engineering will deliver a frontier starbase on the pattern of Starbase 173. It can hold off all but a heavy attack, and it will be a highly visible Federation presence wherever it stands. It may be placed in orbit of a planet or a star, or in open space, provided it lies inside the Federation border.",
       model: "Starbase 173",
     },
   },
@@ -190,23 +196,23 @@ export const sectorOmicron: Scenario = {
       atDay: 0,
       title: "Question One: Taking Command",
       briefing:
-        "Before your fleet is assigned, Starfleet Command wants your plan for the sector: what matters most, where the starbase goes, and which ships you need.",
+        "Before ships are released to your command, Starfleet requires your initial assessment: the Federation's priorities in the sector, the site of the sector starbase, and the composition of your fleet. The attached intelligence summary and stellar cartography are the most current available to Starfleet Intelligence.",
       prompts: [
         {
           id: "q1-priorities",
           kind: "free-text",
-          text: "Set out the priorities of the Federation presence in Sector Omicron, keeping in mind the politics of each world. Note what the information above leaves out, and what should be done to fill the gaps.",
-          guidance: "Consider D'Noth's trade, the fragile Hrattorian–Torvethi cease-fire, Miriam's World, the Azul Nebula and the unexplored space beyond the border.",
+          text: "State the priorities of the Federation presence in Sector Omicron, with due regard for the political situation on each world. Identify the gaps in our intelligence, and how you intend to close them.",
+          guidance: "Command will expect your assessment to address D'Noth's trade, the Hrattorian–Torvethi cease-fire, Miriam's World, the Azul Nebula and the uncharted space beyond the border.",
         },
         {
           id: "q1-starbase",
           kind: "starbase-placement",
-          text: "Where will you build the starbase, and why?",
+          text: "Name your site for the sector starbase, and your reasons.",
         },
         {
           id: "q1-fleet",
           kind: "fleet-request",
-          text: "Tell Starfleet what your fleet needs to do and what kinds of ships you want, up to ten: no more than one large explorer (justify it), no more than two combat-optimised ships, no heavy combat ships, and exactly two non-combat ships (explain their presence and use). Give each request its primary and secondary missions. You'll choose your flagship once the ships are assigned. Starfleet assigns ships based on what's available: rare classes are hard to get, and you may receive a substitute.",
+          text: "Starfleet Operations will release no more than ten starships to this command, under these restrictions: no more than one large explorer (Galaxy, Nebula or Ambassador class), whose assignment you must justify; no more than two combat-optimised ships (Akira, Defiant or Achilles class); no heavy combat ships (Sovereign or Prometheus class); and two non-combat ships, science or transport, whose presence and use you must explain. State what your fleet must be able to do, and the primary and secondary missions of each request. You will name your flagship once assignments are confirmed. Operations will meet your requirements where it can and substitute where it cannot.",
         },
       ],
       review: {

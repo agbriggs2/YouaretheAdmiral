@@ -124,6 +124,7 @@ export const sectorAlpha: Scenario = {
       tagLimits: [{ tag: "capital", max: 1, label: "No more than one Galaxy, Sovereign or Ambassador class ship" }],
       roleMinimums: [{ combatRole: "non-combat", min: 2, label: "At least two non-combat ships (science, transport, etc.)" }],
       justificationRequired: ["capital", "non-combat"],
+      requestHints: { disposition: "e.g. Keep the trade lanes safe, watch the border, show the flag at Lysara, and survey the nebula.", purpose: "e.g. Patrol the Tekanan–Lysara lane", capitalPurpose: "Why you need a capital ship" },
       assignments: ["Patrol", "Escort", "Border watch", "Science and survey", "Diplomacy", "Transport and logistics", "Starbase defense", "Reserve"],
       categories: [
         { id: "capital", label: "Capital ship", description: "Galaxy, Sovereign or Ambassador class. At most one, and hard to get: if Starfleet can't spare one, it sends a cruiser.", capital: true, fallbackCategory: "cruiser", fallbackStatusFactor: { Frontline: 3 } },

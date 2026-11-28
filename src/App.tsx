@@ -227,11 +227,11 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
                 <p className="lead">{S.playerRole.briefing}</p>
                 <p>{q1.briefing}</p>
                 <details>
-                  <summary>What you know about the sector</summary>
+                  <summary>Intelligence summary</summary>
                   <ul>{S.setting.assumptions.map((a) => <li key={a}>{a}</li>)}</ul>
                 </details>
                 <details>
-                  <summary>The inhabited worlds</summary>
+                  <summary>Stellar cartography: the inhabited worlds</summary>
                   <table className="stack worlds">
                     <thead><tr><th>World</th><th>Population</th><th>Government</th><th>Technology</th><th>Defenses</th></tr></thead>
                     <tbody>
@@ -250,15 +250,17 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
               </section>
 
               <section className="card">
-                <h2><span className="step">1</span>Priorities</h2>
+                <h2><span className="step">1</span>Assessment</h2>
                 <p>{(q1.prompts![0] as { text: string }).text}</p>
                 <p className="muted">{(q1.prompts![0] as { guidance?: string }).guidance}</p>
                 <textarea rows={7} value={state.answers["q1-priorities"] ?? ""} disabled={q1Done} onChange={(e) => setAnswer("q1-priorities", e.target.value)} aria-label="Starfleet's priorities" placeholder="Admiral's log…" />
               </section>
 
               <section className="card">
-                <h2><span className="step">2</span>Starbase</h2>
-                <p>{S.resources.starbase!.description} Pick a location below or on the map.</p>
+                <h2><span className="step">2</span>Starbase site</h2>
+                <p>{(q1.prompts![1] as { text: string }).text}</p>
+                <p>{S.resources.starbase!.description}</p>
+                <p className="muted small-text">Pick a location below or on the map.</p>
                 <div className="loc-grid" role="radiogroup" aria-label="Starbase location">
                   {S.locations.filter((l) => l.starbaseOptions?.length).map((l) => (
                     <button
@@ -293,7 +295,7 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
               </section>
 
               <section className="card">
-                <h2><span className="step">3</span>Fleet request</h2>
+                <h2><span className="step">3</span>Fleet requirements</h2>
                 <p>{(q1.prompts![2] as { text: string }).text}</p>
                 {RULES.allocation?.note && <p className="sector-note">{RULES.allocation.note}{RULES.posture ? ` ${RULES.posture.hint}` : ""}</p>}
                 <FleetRequest rules={RULES} catalogue={CATALOGUE} request={state.fleetRequest} locked={q1Done || busy || !!state.submitted.q1alloc} onChange={(fleetRequest) => setState((s) => ({ ...s, fleetRequest }))} />

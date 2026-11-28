@@ -28,7 +28,7 @@ export function FleetRequest({ rules, catalogue, request, locked, onChange }: Pr
     <div className="fleet-request">
       <label className="field">
         <span>What does your fleet need to be able to do?</span>
-        <textarea rows={4} value={request.disposition} disabled={locked} placeholder="e.g. Keep the trade lanes safe, watch the border, show the flag at Lysara, and survey the nebula." onChange={(e) => onChange({ ...request, disposition: e.target.value })} />
+        <textarea rows={4} value={request.disposition} disabled={locked} placeholder={rules.requestHints?.disposition ?? "e.g. Keep the trade lanes safe, watch the border and survey the sector."} onChange={(e) => onChange({ ...request, disposition: e.target.value })} />
       </label>
 
       <h3 className="sub">Ship requests <span className="muted">({total} of {rules.maxShips})</span></h3>
@@ -73,7 +73,7 @@ export function FleetRequest({ rules, catalogue, request, locked, onChange }: Pr
                 </label>
                 <label className="grow">
                   <span>What are they for?</span>
-                  <input value={l.purpose} disabled={locked} onChange={(e) => setLine(l.id, { purpose: e.target.value })} placeholder={cat?.capital ? "Why you need a capital ship" : "e.g. Patrol the Tekanan–Lysara lane"} />
+                  <input value={l.purpose} disabled={locked} onChange={(e) => setLine(l.id, { purpose: e.target.value })} placeholder={cat?.capital ? rules.requestHints?.capitalPurpose ?? "Why you need a capital ship" : rules.requestHints?.purpose ?? "e.g. Patrol the main trade lane"} />
                 </label>
               </div>
               {single && <p className="repeat-note small-text">{prefClass!.name} is {prefClass!.status === "Experimental" ? "experimental" : "ultra-rare"}: you can request only one, and Starfleet will never send a second.</p>}

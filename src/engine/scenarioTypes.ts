@@ -135,6 +135,8 @@ export interface FleetRules {
   nonCombatMax?: number;
   /** Ask the admiral to name a flagship once the ships are assigned. */
   flagship?: boolean;
+  /** Example text in the empty request boxes. */
+  requestHints?: { disposition?: string; purpose?: string; capitalPurpose?: string };
   tagLimits?: { tag: string; max: number; label: string }[];
   roleMinimums?: { combatRole: CombatRole; min: number; label: string }[];
   justificationRequired?: ("capital" | "non-combat" | "all")[];
