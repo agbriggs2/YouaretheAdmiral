@@ -4,7 +4,7 @@ import type { ShipClass } from "../engine/shipTypes";
 import { isSingleOnly } from "../engine/shipTypes";
 import type { GameState, Transmission } from "../engine/state";
 import type { RequestLine } from "../engine/state";
-import { advanceClock, activeFactions, moveShips, allocateFleet, applyEffects, checkAssignments, conditionsMet, crewShips, grantChance, readLines, standingChanges, standingLabel, uid } from "../engine/state";
+import { advanceClock, activeFactions, moveShips, allocateFleet, applyEffects, checkAssignments, conditionsMet, crewShips, grantChance, makeAvailable, makeUnavailable, readLines, standingChanges, standingLabel, uid } from "../engine/state";
 import { saveUndo, readUndo, clearUndo } from "../engine/dev";
 import { AssignedFleet } from "./AssignedFleet";
 import { resolve, writeReview } from "../engine/gm";
@@ -195,8 +195,14 @@ export function StageView({ scenario, stage, state, byId, setState, onContinue, 
         }
         // Battle losses first (among the ships that were there), then the GM's ship moves and new characters, then the outcome's effects.
         const hit = r.outcome.losses ? applyLosses({ ...s, flags }, r.outcome.losses.at, r.outcome.losses.maxDestroyed, r.losses ?? [], `Lost in action: ${u.title}`, u.key, stage.id, byId) : { ...s, flags };
-        const moved = moveShips(scenario, hit, r.shipUpdates ?? [], byId);
-        const base = { ...hit, fleet: moved, cast: [...hit.cast, ...(r.newCharacters ?? []).filter((c) => !hit.cast.some((x) => x.name === c.name))] };
+        // The GM may take ships out of action or bring them back, before moving the ones that can move.
+        const byName = (n: string) => new Set(hit.fleet.filter((f) => f.name.toLowerCase() === n.toLowerCase()).map((f) => f.uid));
+        let st2 = hit;
+        for (const su of r.statusUpdates ?? []) {
+          st2 = { ...st2, fleet: su.available ? makeAvailable(scenario, st2, byName(su.ship)) : makeUnavailable(st2, byName(su.ship), su.reason ?? "Out of action", su.hours) };
+        }
+        const moved = moveShips(scenario, st2, r.shipUpdates ?? [], byId);
+        const base = { ...st2, fleet: moved, cast: [...hit.cast, ...(r.newCharacters ?? []).filter((c) => !hit.cast.some((x) => x.name === c.name))] };
         const after = applyEffects(applyEffects(base, r.outcome.effects, stage.id, byId, u.key, scenario), u.afterEffects, stage.id, byId, u.key, scenario);
         const t: Transmission = {
           stageId: stage.id, eventId: u.eventId, outcomeId: r.outcome.id, outcomeLabel: r.outcome.label,
@@ -270,7 +276,8 @@ export function StageView({ scenario, stage, state, byId, setState, onContinue, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [allDone, isLast]);
 
-  const departedHere = state.departed.filter((d) => state.log.some((l) => l.stageId === stage.id && l.text.startsWith(d.name)));
+  const departedHere = [...state.departed, ...state.fleet.filter((f) => f.unavailable).map((f) => ({ ...f, reason: f.unavailable!.reason }))]
+    .filter((d) => state.log.some((l) => l.stageId === stage.id && l.text.startsWith(d.name)));
 
   return (
     <>
@@ -322,7 +329,7 @@ export function StageView({ scenario, stage, state, byId, setState, onContinue, 
                   <ReinforcementForm p={p} state={state} rules={rules} catalogue={catalogue} locked={done || busy === u.key} setState={setState} />
                 ) : p.kind === "ship-choice" ? (
                   <div className="orbit" role="radiogroup">
-                    {state.fleet.filter((f) => !f.hostileControl && !(f.route?.fromOutside && f.route.arriveAt > (state.clock ?? 0))).map((f) => (
+                    {state.fleet.filter((f) => !f.hostileControl && !f.unavailable && !(f.route?.fromOutside && f.route.arriveAt > (state.clock ?? 0))).map((f) => (
                       <label key={f.uid} className={`radio${state.answers[p.id] === f.name ? " on" : ""}`}>
                         <input type="radio" name={p.id} disabled={done} checked={state.answers[p.id] === f.name} onChange={() => setState((s) => ({ ...s, answers: { ...s.answers, [p.id]: f.name } }))} />
                         {f.name} <span className="muted">· {byId[f.classId]?.name}</span>
@@ -375,7 +382,7 @@ export function StageView({ scenario, stage, state, byId, setState, onContinue, 
           <ul className="changes">
             {activeFactions(scenario, state).map((f) => <li key={f.id}>{f.name}: {standingLabel(state.standings[f.id] ?? 0)}</li>)}
           </ul>
-          <p className="muted small-text">{state.fleet.length} ships remain in the sector; {state.departed.length} left your command along the way. Sector Beta comes in a later build. Your game is saved.</p>
+          <p className="muted small-text">{state.fleet.filter((f) => !f.unavailable).length} ships remain in the sector; {state.departed.length + state.fleet.filter((f) => f.unavailable).length} left your command or went out of action along the way. Sector Beta comes in a later build. Your game is saved.</p>
         </section>
       )}
       {allDone && isLast && (

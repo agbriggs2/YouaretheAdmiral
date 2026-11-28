@@ -320,6 +320,7 @@ export interface Outcome {
 export type Effect =
   | { type: "set-flag"; flag: string; value: string | number | boolean }
   | { type: "adjust-standing"; factionId: string; delta: number }
+  /** fate "destroyed" (default "reassigned"): the ship is lost for good. A reassigned ship stays on the board as unavailable. */
   | { type: "remove-ships"; selector: ShipSelector; count: number; reason: string; fate?: "destroyed" | "reassigned" }
   | { type: "reveal"; secretId: string }
   | { type: "log"; text: string }
@@ -328,7 +329,11 @@ export type Effect =
   /** Put ships under someone else's command (null: back under the admiral). hostile: seized, and not Starfleet's to move. */
   | { type: "set-command"; selector: ShipSelector; commandedBy: string | null; hostile?: boolean }
   /** The scenario moves ships: a timed journey like any other. */
-  | { type: "move-ship"; selector: ShipSelector; to: string; speed?: string | number; task: string };
+  | { type: "move-ship"; selector: ShipSelector; to: string; speed?: string | number; task: string }
+  /** Take ships out of action: still the admiral's, but unable to act. forHours: back automatically after that long (at returnTo, if given); absent: until something brings them back. */
+  | { type: "set-unavailable"; selector: ShipSelector; reason: string; forHours?: number; returnTo?: string }
+  /** Bring unavailable ships back into action. */
+  | { type: "set-available"; selector: ShipSelector; task?: string };
 
 export type ShipSelector =
   | "strongest"                  // highest total rating (ties: longer hull)

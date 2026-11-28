@@ -28,7 +28,16 @@ export interface FleetShip {
   /** Seized: neither the admiral nor the GM's ship orders can move it; only the scenario can. */
   hostileControl?: boolean;
   tags?: string[];               // set by the scenario (tag-ship)
+  /**
+   * Out of action: still the admiral's ship, but it can't act, take orders or count toward any force.
+   * until: the clock hour it comes back by itself (absent: only an effect or the GM brings it back);
+   * returnTo: where it is when it comes back.
+   */
+  unavailable?: { reason: string; since: number; until?: number; returnTo?: string };
 }
+
+/** A ship that can act: not out of action. */
+export const isAvailable = (f: FleetShip) => !f.unavailable;
 
 /** A timed journey: from a point (or from outside the sector) to a location. */
 export interface Route { from?: Coords; to: string; departAt: number; arriveAt: number; warp?: number; fromOutside?: boolean }
@@ -167,8 +176,12 @@ export function migrate(s: Scenario, state: GameState, byId?: Record<string, Shi
   for (const t of st.transmissions) {
     for (const m of t.body.matchAll(/Captain ([A-Z][a-z]+ [A-Z][a-z'-]+)(?:,| of the| of) (USS [A-Z][A-Za-z]+(?: [A-Z][a-z]+)?)/g)) named[m[2]] ??= m[1];
   }
-  const fleet = st.fleet.map((f) => ({ ...f, captain: f.captain ?? named[f.name], task: f.task ?? (f.assignment || undefined) }));
-  const departed = st.departed.map((d) => ({ ...d, fate: d.fate ?? (/destroyed|lost with all hands/i.test(d.reason) ? "destroyed" as const : "reassigned" as const) }));
+  const fleet: FleetShip[] = st.fleet.map((f) => ({ ...f, captain: f.captain ?? named[f.name], task: f.task ?? (f.assignment || undefined) }));
+  const departedAll = st.departed.map((d) => ({ ...d, fate: d.fate ?? (/destroyed|lost with all hands/i.test(d.reason) ? "destroyed" as const : "reassigned" as const) }));
+  // Reassigned ships are now kept on the board as unavailable, not removed.
+  const departed = departedAll.filter((d) => d.fate === "destroyed");
+  const reassigned: FleetShip[] = departedAll.filter((d) => d.fate !== "destroyed").map(({ reason, lostIn: _l, fate: _f, ...f }) => ({ ...f, unavailable: { reason, since: st.clock ?? 0 }, route: undefined, destination: undefined, task: undefined }));
+  fleet.push(...reassigned);
   const regs = new Set([...fleet, ...departed].map((f) => f.registry ?? "").filter(Boolean));
   const departedReg = departed.map((d) => { const r = d.registry ?? newRegistry(byId?.[d.classId], regs); if (r) regs.add(r); return { ...d, registry: r }; });
   return { ...st, departed: departedReg, fleet: crewShips(s, { ...st, fleet, departed: departedReg }, fleet, byId) };
@@ -195,7 +208,8 @@ export function boardShips(state: GameState, byId: Record<string, ShipClass>) {
   const power = (f: FleetShip) => (byId[f.classId] ? totalRating(byId[f.classId]) : 0);
   const order = (a: FleetShip, b: FleetShip) => power(b) - power(a) || a.name.localeCompare(b.name);
   return [
-    ...[...state.fleet].sort(order).map((f) => ({ ship: f, destroyed: false, reason: "" })),
+    ...state.fleet.filter(isAvailable).sort(order).map((f) => ({ ship: f, destroyed: false, reason: "" })),
+    ...state.fleet.filter((f) => f.unavailable).sort(order).map((f) => ({ ship: f, destroyed: false, reason: "" })),
     ...state.departed.filter((d) => d.fate === "destroyed").sort(order).map((d) => ({ ship: d as FleetShip, destroyed: true, reason: d.reason })),
   ];
 }
@@ -222,7 +236,7 @@ export function moveShips(s: Scenario, state: GameState, orders: ShipOrder[], by
     const o = orders.find((x) => x.ship.toLowerCase() === f.name.toLowerCase());
     if (!o) return f;
     // Seized ships, and ships still on their way into the sector, go where the scenario says, not where orders say.
-    if (!byScenario && (f.hostileControl || (f.route?.fromOutside && f.route.arriveAt > now))) return f;
+    if (!byScenario && (f.hostileControl || f.unavailable || (f.route?.fromOutside && f.route.arriveAt > now))) return f;
     const task = o.task || f.task;
     const heading = f.route?.to ?? (f.location === TRANSIT ? f.destination : f.location);
     const travelling = /^en route|^returning|^heading|^under way|^moving|^on the way|^diverted|^proceeding|^setting course|^to [A-Z]/i;
@@ -241,10 +255,31 @@ export function moveShips(s: Scenario, state: GameState, orders: ShipOrder[], by
   });
 }
 
-/** Move the clock forward; ships whose journeys are done arrive. The clock never runs backwards. */
+/** Take ships out of action. forHours: back by itself after that long, at returnTo if given. */
+export function makeUnavailable(state: GameState, ids: Set<string>, reason: string, forHours?: number, returnTo?: string): FleetShip[] {
+  const now = state.clock ?? 0;
+  return state.fleet.map((f) => ids.has(f.uid) ? { ...f, unavailable: { reason, since: now, until: forHours !== undefined ? now + forHours : undefined, returnTo } } : f);
+}
+
+/** Bring ships back into action, where they were or at their return point. */
+export function makeAvailable(s: Scenario | undefined, state: GameState, ids: Set<string>, task?: string): FleetShip[] {
+  return state.fleet.map((f) => {
+    if (!ids.has(f.uid) || !f.unavailable) return f;
+    const at = f.unavailable.returnTo ?? (f.location && f.location !== TRANSIT ? f.location : f.route?.to) ?? state.starbase.locationId;
+    const where = s ? locationName(s, at) : at;
+    const travelling = !!f.route && f.route.arriveAt > (state.clock ?? 0) && !f.unavailable.returnTo;
+    return travelling
+      ? { ...f, unavailable: undefined, task: task ?? f.task }
+      : { ...f, unavailable: undefined, location: at, route: undefined, destination: undefined, task: task ?? `Back in action at ${where}; awaiting orders` };
+  });
+}
+
+/** Move the clock forward; ships whose journeys are done arrive, and ships whose time out of action is up come back. The clock never runs backwards. */
 export function advanceClock(s: Scenario, state: GameState, to: number): GameState {
   const clock = Math.max(state.clock ?? 0, to);
-  const fleet = state.fleet.map((f) => {
+  const back = new Set(state.fleet.filter((f) => f.unavailable?.until !== undefined && f.unavailable.until <= clock).map((f) => f.uid));
+  const restored = back.size ? makeAvailable(s, { ...state, clock }, back) : state.fleet;
+  const fleet = restored.map((f) => {
     if (!f.route || f.route.arriveAt > clock) return f;
     const where = s.locations.find((l) => l.id === f.route!.to)?.name ?? f.route.to;
     const task = f.route.fromOutside ? `Arrived at ${where}; awaiting orders`
@@ -266,6 +301,10 @@ export function arriveAll(s: Scenario, state: GameState): FleetShip[] {
 
 /** For the ship board: "In transit → Lysara · arrives in 31 hours". */
 export function whereText(s: Scenario, state: GameState, f: FleetShip): string {
+  if (f.unavailable) {
+    const u = f.unavailable;
+    return `Unavailable${u.until !== undefined ? ` · back in ${formatDuration(Math.max(0, u.until - (state.clock ?? 0)))}${u.returnTo ? ` at ${locationName(s, u.returnTo)}` : ""}` : ""}`;
+  }
   if (f.location !== TRANSIT) return locationName(s, f.location);
   const dest = f.route?.to ?? f.destination;
   const eta = f.route ? ` · arrives in ${formatDuration(Math.max(0, f.route.arriveAt - (state.clock ?? 0)))}` : "";
@@ -475,7 +514,8 @@ export function allocateFleet(rules: FleetRules, req: FleetRequest, catalogue: S
 // ── Effects ────────────────────────────────────────────
 
 function selectShips(state: GameState, sel: ShipSelector, count: number, byId: Record<string, ShipClass>): FleetShip[] {
-  const fleet = [...state.fleet];
+  // Ships out of action are only found by name: by tag or by choice.
+  const fleet = typeof sel === "object" && ("tagged" in sel || "choice" in sel) ? [...state.fleet] : state.fleet.filter(isAvailable);
   const score = (f: FleetShip) => {
     const c = byId[f.classId];
     return c ? totalRating(c) * 10000 + (c.lengthM ?? 0) : 0;
@@ -500,6 +540,16 @@ export function applyEffects(state: GameState, effects: Effect[] | undefined, st
   let s = state;
   for (const e of effects ?? []) {
     switch (e.type) {
+      case "set-unavailable": {
+        const ids = new Set(selectShips(s, e.selector, 99, byId).map((g) => g.uid));
+        s = { ...s, fleet: makeUnavailable(s, ids, e.reason, e.forHours, e.returnTo) };
+        break;
+      }
+      case "set-available": {
+        const ids = new Set(selectShips(s, e.selector, 99, byId).map((g) => g.uid));
+        s = { ...s, fleet: makeAvailable(scn, s, ids, e.task) };
+        break;
+      }
       case "tag-ship": {
         const ids = new Set(selectShips(s, e.selector, 99, byId).map((g) => g.uid));
         s = { ...s, fleet: s.fleet.map((f) => ids.has(f.uid) && !(f.tags ?? []).includes(e.tag) ? { ...f, tags: [...(f.tags ?? []), e.tag] } : f) };
@@ -526,6 +576,16 @@ export function applyEffects(state: GameState, effects: Effect[] | undefined, st
       }
       case "remove-ships": {
         const gone = selectShips(s, e.selector, e.count, byId);
+        if ((e.fate ?? "reassigned") === "reassigned") {
+          // Reassigned: still on the board, out of action until something brings it back.
+          const ids = new Set(gone.map((g) => g.uid));
+          s = {
+            ...s,
+            fleet: s.fleet.map((f) => ids.has(f.uid) ? { ...f, unavailable: { reason: e.reason, since: s.clock ?? 0 }, route: undefined, destination: undefined, task: undefined } : f),
+            log: [...s.log, ...gone.map((g) => ({ stageId, text: `${g.name} (${byId[g.classId]?.name ?? g.classId} class): ${e.reason}.` }))],
+          };
+          break;
+        }
         const ids = new Set(gone.map((g) => g.uid));
         s = {
           ...s,
@@ -550,7 +610,7 @@ export function applyEffects(state: GameState, effects: Effect[] | undefined, st
 
 /** Ships under the admiral's own command that have arrived at a place (not in transit). */
 export function shipsAt(state: GameState, at: string): FleetShip[] {
-  return state.fleet.filter((f) => f.location === at && !f.route && !f.commandedBy);
+  return state.fleet.filter((f) => f.location === at && !f.route && !f.commandedBy && !f.unavailable);
 }
 
 export function conditionsMet(state: GameState, conds: Condition[] | undefined, byId: Record<string, ShipClass>): boolean {
@@ -565,7 +625,7 @@ export function conditionsMet(state: GameState, conds: Condition[] | undefined, 
       const v = state.standings[c.standing] ?? 0;
       return (c.atLeast === undefined || v >= c.atLeast) && (c.atMost === undefined || v <= c.atMost);
     }
-    return state.fleet.some((f) => byId[f.classId]?.tags.includes(c.fleetHasTag));
+    return state.fleet.some((f) => !f.unavailable && byId[f.classId]?.tags.includes(c.fleetHasTag));
   });
 }
 

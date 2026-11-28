@@ -2,8 +2,8 @@
 import { SHIPS_BY_ID as byId } from "../src/data/ships";
 import type { ArrivalPlan, GameEvent, Scenario } from "../src/engine/scenarioTypes";
 import type { FleetShip, GameState } from "../src/engine/state";
-import { advanceClock, applyEffects, conditionsMet, moveShips, newGame } from "../src/engine/state";
-import { applyLosses, contactsNow, factLines, heldBack, pickHeldBack, pickVariant, playedEvent, scheduleArrivals, variantFlag } from "../src/engine/mechanics";
+import { advanceClock, applyEffects, conditionsMet, makeAvailable, makeUnavailable, migrate, moveShips, newGame } from "../src/engine/state";
+import { applyLosses, contactsNow, factLines, firstWaveSize, holdBack, pickVariant, playedEvent, scheduleArrivals, variantFlag } from "../src/engine/mechanics";
 
 let fails = 0;
 const ok = (cond: unknown, label: string) => { console.log(`${cond ? "PASS" : "FAIL"}  ${label}`); if (!cond) fails++; };
@@ -31,23 +31,42 @@ const plan: ArrivalPlan = { from: "Starbase 14", prompt: "", waves: [{ size: 3, 
   holdBack: [{ pick: "most-capable", reason: "refit", arriveAt: 1092, at: "south" }, { pick: "non-combat", reason: "cargo transfer", arriveAt: 1584 }] };
 // Hold-backs are random: count picks over many tries
 const tally: Record<string, number> = {};
-for (let i = 0; i < 4000; i++) for (const h of pickHeldBack(plan, st.fleet, byId)) { const n = st.fleet.find((f) => f.uid === h.uid)!.name; tally[`${h.rule}:${n}`] = (tally[`${h.rule}:${n}`] ?? 0) + 1; }
+for (let i = 0; i < 4000; i++) for (const f of holdBack(plan, st, byId).filter((x) => x.unavailable)) tally[`${f.unavailable!.reason}:${f.name}`] = (tally[`${f.unavailable!.reason}:${f.name}`] ?? 0) + 1;
 console.log("      hold-back picks /4000:", JSON.stringify(tally));
-ok(Object.keys(tally).filter((k) => k.startsWith("0:")).every((k) => ["0:Venture", "0:Thunder"].includes(k)) && tally["0:Venture"] > tally["0:Thunder"] && tally["0:Thunder"] > 1000, "most-capable: only the strongest (Galaxy 74, Akira 60) are held, the Galaxy more often");
-ok(tally["1:Hope"] > 1500 && tally["1:Curie"] > 1500, "non-combat: either non-combat ship, about evenly");
-const hb = pickHeldBack(plan, st.fleet, byId, () => 0); // deterministic for the rest of the test
-const held = heldBack(plan, st.fleet, hb);
-ok(held[0].ship.name === "Venture" && held.length === 2, `stored picks read back: ${held.map((h) => h.ship.name).join(", ")}`);
-const firstPick = ["Thunder", "Kestrel", "Budapest", "Hope", "Curie"].filter((n) => !held.some((h) => h.ship.name === n)).slice(0, 3);
-st = { ...st, fleet: scheduleArrivals(st, plan, firstPick, hb) };
+ok(tally["refit:Venture"] > tally["refit:Thunder"] && tally["refit:Thunder"] > 1000 && Object.keys(tally).filter((k) => k.startsWith("refit:")).length === 2, "most-capable: only the strongest (Galaxy 74, Akira 60) are held, the Galaxy more often");
+ok(tally["cargo transfer:Hope"] > 1500 && tally["cargo transfer:Curie"] > 1500, "non-combat: either non-combat ship, about evenly");
+st = { ...st, fleet: holdBack(plan, st, byId, () => 0) };   // deterministic for the rest of the test
+const heldNames = st.fleet.filter((f) => f.unavailable).map((f) => f.name);
+ok(heldNames.join() === "Venture,Hope" && st.fleet.find((f) => f.name === "Venture")!.unavailable!.until === 1092, `held ships are unavailable until they arrive: ${heldNames.join(", ")}`);
+ok(firstWaveSize(plan, st.fleet) === 3, "first wave size excludes held ships");
+const firstPick = ["Thunder", "Kestrel", "Budapest"];
+st = { ...st, fleet: scheduleArrivals(st, plan, firstPick) };
 const r = (n: string) => st.fleet.find((f) => f.name === n)!.route!;
-const heldNc = held[1].ship.name;
-ok(r(firstPick[0]).arriveAt === 168 && r("Ajax").arriveAt === 504 && r("Venture").to === "south" && r("Venture").arriveAt === 1092 && r(heldNc).arriveAt === 1584, `routes: first wave day 7, second day 21, Galaxy to the southern crossing, ${heldNc} day 66`);
+ok(r(firstPick[0]).arriveAt === 168 && r("Ajax").arriveAt === 504 && !st.fleet.find((f) => f.name === "Venture")!.route, "routes: first wave day 7, second day 21; held ships have no route, just a return time");
 st = advanceClock(S, st, 192);
 ok(st.fleet.filter((f) => f.location === "home").map((f) => f.name).sort().join() === [...firstPick].sort().join(), "day 8: only the first wave is at the starbase");
+ok(st.fleet.find((f) => f.name === "Venture")!.unavailable && !conditionsMet(st, [{ fleetHasTag: "saucer-separation" }], byId), "an unavailable ship doesn't count (the Galaxy's tags don't)");
 // Arriving ships can't be redirected by orders before they arrive
 const blocked = moveShips(S, st, [{ ship: "Ajax", destination: "mw", task: "go" }], byId);
 ok(blocked.find((f) => f.name === "Ajax")!.route!.to === "home", "a ship still arriving from outside ignores orders");
+
+// Unavailable ships return on schedule, at their return point
+const back = advanceClock(S, st, 1100);
+const v1 = back.fleet.find((f) => f.name === "Venture")!;
+ok(!v1.unavailable && v1.location === "south" && /Back in action at Southern crossing/.test(v1.task ?? ""), `back in action on time: ${v1.location}, "${v1.task}"`);
+// The GM can take a ship out of action and bring it back
+let gm = { ...st, fleet: makeUnavailable(st, new Set(["Budapest"]), "Deep in the nebula, out of contact", 48) };
+ok(gm.fleet.find((f) => f.name === "Budapest")!.unavailable?.until === (st.clock ?? 0) + 48, "GM: out of action for 48 hours");
+gm = { ...gm, fleet: makeAvailable(S, gm, new Set(["Budapest"])) };
+ok(!gm.fleet.find((f) => f.name === "Budapest")!.unavailable, "GM: brought back early");
+ok(moveShips(S, { ...st, fleet: makeUnavailable(st, new Set(["Thunder"]), "x") }, [{ ship: "Thunder", destination: "mw", task: "go" }], byId).find((f) => f.name === "Thunder")!.route?.to !== "mw", "orders can't move an unavailable ship");
+// Reassignment keeps the ship on the board, out of action
+const re = applyEffects(st, [{ type: "remove-ships", selector: "strongest", count: 1, reason: "Reassigned by Starfleet Command" }], "q2", byId);
+const reShip = re.fleet.find((f) => f.unavailable?.reason === "Reassigned by Starfleet Command");
+ok(re.fleet.length === st.fleet.length && re.departed.length === 0 && reShip?.name === "Thunder", `reassigned: ${reShip?.name} stays in the fleet as unavailable (the strongest available ship, not the held Galaxy)`);
+// Older saves: reassigned departures come back as unavailable ships
+const old = migrate(S, { ...st, departed: [{ ...ship("Old", "excelsior"), reason: "Reassigned by Starfleet Command at the last minute", fate: "reassigned" }, { ...ship("Gone", "miranda"), reason: "Destroyed in the crossfire", fate: "destroyed" }] }, byId);
+ok(old.fleet.some((f) => f.name === "Old" && f.unavailable) && old.departed.map((d) => d.name).join() === "Gone", "migration: reassigned → unavailable; destroyed stays destroyed");
 
 // 2. Command: tag the courier from a ship-choice, hand it to the ambassador
 st = { ...st, answers: { ...st.answers, "q2-courier": "Kestrel" } };

@@ -174,6 +174,10 @@ function campaignSoFar(s: Scenario, state: GameState, byId: ById): string {
     const r = c?.ratings;
     const command = f.hostileControl ? ` SEIZED: held by ${f.commandedBy}; no one's orders move it.` : f.commandedBy ? ` COMMANDED BY ${f.commandedBy}, not the admiral.` : "";
     const arriving = f.route?.fromOutside && f.route.arriveAt > (state.clock ?? 0) ? " Still on its way into the sector: it can't be redirected until it arrives." : "";
+    if (f.unavailable) {
+      const u = f.unavailable;
+      return `- ${f.name}, ${c?.name ?? f.classId} class. Captain ${f.captain ?? "(unnamed)"}. UNAVAILABLE: ${u.reason}. It can't act, take orders or join any action${u.until !== undefined ? `; it comes back into action ${formatClock(u.until)}${u.returnTo ? ` at ${locationName(s, u.returnTo)}` : ""}` : " until something brings it back"}.`;
+    }
     return `- ${f.name}, ${c?.name ?? f.classId} class (${c?.type ?? ""}; ${c?.combatRole ?? ""}; firepower ${r?.firepower}, defense ${r?.defense}, speed ${r?.speed}, sensors ${r?.sensors}, science ${r?.science}, logistics ${r?.logistics}; evacuation ${c?.evacuation ?? "?"}). Registry ${f.registry ?? "unassigned"}. Captain ${f.captain ?? "(unnamed)"}.${f.condition === "damaged" ? " DAMAGED." : ""}${command} Duty: ${f.assignment || "none"}. Mission: ${f.mission || "none"}. ${positionText(s, state, f, c)}${arriving} CURRENT TASK: ${f.task || "none"}.`;
   }).join("\n");
   const departed = state.departed.map((d) => `- ${d.name} (${byId[d.classId]?.name ?? d.classId} class): ${d.reason}`).join("\n");
@@ -182,7 +186,7 @@ function campaignSoFar(s: Scenario, state: GameState, byId: ById): string {
   return `THE CAMPAIGN SO FAR
 Admiral's stated priorities (from the first stage): ${priorities || "(none)"}
 Starbase: ${sb ? sb.name : "none"}${state.starbase.orbit ? `, ${state.starbase.orbit.replace("-", " ")}` : ""}.
-Current fleet (only these ships exist; orders naming other ships cannot be carried out). Positions, journeys and travel times are exact and kept by the game: a ship can only act where it is, and a ship ordered elsewhere gets there no sooner than its travel time.${state.fleet.some((f) => f.commandedBy) ? `
+Current fleet (only these ships exist; orders naming other ships cannot be carried out; ships marked UNAVAILABLE are the admiral's but can't act). Positions, journeys and travel times are exact and kept by the game: a ship can only act where it is, and a ship ordered elsewhere gets there no sooner than its travel time.${state.fleet.some((f) => f.commandedBy) ? `
 A ship COMMANDED BY someone else follows that commander, not the admiral. The admiral may ask the commander to move it or do something; the commander decides, in character, agreeing to reasonable requests and saying so. When the commander would move it (on a request, or on their own judgment as the scenario notes describe), give the move in shipUpdates, and have the commander give the admiral notice of it. A SEIZED ship cannot be moved by anyone's orders.` : ""}
 ${fleet || "(none)"}
 ${departed ? `Ships no longer available:\n${departed}\n` : ""}Earlier results:
@@ -201,9 +205,10 @@ function locationIds(s: Scenario): string {
 }
 
 export type ShipUpdate = ShipOrder;
+export interface StatusUpdate { ship: string; available: boolean; reason?: string; hours?: number }
 
 /** Read the GM's ship orders and new characters, keeping only valid ones. */
-function extras(s: Scenario, state: GameState, data: Record<string, unknown> | null): { shipUpdates: ShipUpdate[]; newCharacters: CastMember[]; speaker?: string } {
+function extras(s: Scenario, state: GameState, data: Record<string, unknown> | null): { shipUpdates: ShipUpdate[]; newCharacters: CastMember[]; speaker?: string; statusUpdates: StatusUpdate[] } {
   const ids = new Set(s.locations.map((l) => l.id));
   const names = new Set(state.fleet.map((f) => f.name.toLowerCase()));
   const ups = Array.isArray(data?.shipUpdates) ? (data!.shipUpdates as Record<string, unknown>[]) : [];
@@ -219,10 +224,14 @@ function extras(s: Scenario, state: GameState, data: Record<string, unknown> | n
   const newCharacters = chars.filter((c) => typeof c?.name === "string" && typeof c.role === "string" && !known.has((c.name as string).toLowerCase()))
     .map((c) => ({ name: (c.name as string).slice(0, 60), role: (c.role as string).slice(0, 100), source: "gm" as const }));
   const speaker = typeof data?.speaker === "string" && data.speaker.trim() ? data.speaker.trim().slice(0, 90) : undefined;
-  return { shipUpdates, newCharacters, speaker };
+  // Taking a ship out of action, or bringing one back: real ships only, at most 30 days at a time.
+  const sts = Array.isArray(data?.statusUpdates) ? (data!.statusUpdates as Record<string, unknown>[]) : [];
+  const statusUpdates = sts.filter((u) => typeof u?.ship === "string" && names.has((u.ship as string).toLowerCase()) && typeof u.available === "boolean")
+    .map((u) => ({ ship: u.ship as string, available: u.available as boolean, reason: typeof u.reason === "string" ? u.reason.slice(0, 120) : undefined, hours: typeof u.hours === "number" && u.hours > 0 ? Math.min(720, u.hours) : undefined }));
+  return { shipUpdates, newCharacters, speaker, statusUpdates };
 }
 
-const EXTRAS_SPEC = `"speaker": "<who is speaking: name and post, e.g. Captain Ingrid Quintero, USS Atalanta>", "shipUpdates": [{"ship": "<exact ship name from the fleet>", "destination": "<location id where the ship should be or go; omit to leave it where it is or on its current journey>", "speed": "<cruise, maximum, or a warp factor; only when it must travel>", "task": "<what it is doing now, under 12 words>"}] for every ship these orders send somewhere or give a new task (an empty list if none), and "newCharacters": [{"name": "<full name>", "role": "<who they are, a few words>"}] for any named person your reply introduces who isn't already listed (an empty list if none)`;
+const EXTRAS_SPEC = `"speaker": "<who is speaking: name and post, e.g. Captain Ingrid Quintero, USS Atalanta>", "shipUpdates": [{"ship": "<exact ship name from the fleet>", "destination": "<location id where the ship should be or go; omit to leave it where it is or on its current journey>", "speed": "<cruise, maximum, or a warp factor; only when it must travel>", "task": "<what it is doing now, under 12 words>"}] for every ship these orders send somewhere or give a new task (an empty list if none), "newCharacters": [{"name": "<full name>", "role": "<who they are, a few words>"}] for any named person your reply introduces who isn't already listed (an empty list if none), and "statusUpdates": [{"ship": "<exact ship name>", "available": false, "reason": "<why it is out of action>", "hours": <how long, if known>}] to take a ship out of action when the story clearly makes it unable to act for a time (deep inside a nebula with no communications, laid up for repairs), or [{"ship": "<exact ship name>", "available": true}] to bring an UNAVAILABLE ship back when the story clearly calls for it; use sparingly, and an empty list if none`;
 
 function secretsText(s: Scenario, state: GameState): string {
   // Only secrets introduced up to the current stage; later ones don't exist yet.
@@ -260,7 +269,7 @@ export interface ResolveInput {
 }
 
 /** Pick one authored outcome for the player's orders and write the in-character reply. */
-export async function resolve(s: Scenario, state: GameState, byId: ById, inp: ResolveInput): Promise<{ outcome: Outcome; subject: string; body: string; offline?: boolean; shipUpdates?: ShipUpdate[]; newCharacters?: CastMember[]; speaker?: string; losses?: Loss[] }> {
+export async function resolve(s: Scenario, state: GameState, byId: ById, inp: ResolveInput): Promise<{ outcome: Outcome; subject: string; body: string; offline?: boolean; shipUpdates?: ShipUpdate[]; newCharacters?: CastMember[]; speaker?: string; losses?: Loss[]; statusUpdates?: StatusUpdate[] }> {
   const def = inp.outcomes.find((o) => o.id === inp.defaultOutcomeId) ?? inp.outcomes[0];
   const sample = await getSample();
   if (!sample) {

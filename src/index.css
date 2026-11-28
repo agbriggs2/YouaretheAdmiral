@@ -363,6 +363,8 @@ details > summary { color: var(--lc-blue); font-family: var(--lc-font); text-tra
 .tag { font-family: var(--lc-font); border-radius: 999px; padding: 0 8px; }
 .tag.lost { background: var(--lc-red); color: #000; }
 .tag.hurt { background: var(--lc-gold); color: #000; }
+.tag.off { background: #5a5a6e; color: #fff; }
+.board li.unavailable { opacity: 0.6; }
 .tag.cmd { background: var(--lc-blue); color: #000; margin-left: 6px; font-size: 13px; }
 .roster.contacts { border-color: var(--lc-red); margin-top: 12px; }
 .roster.contacts h3 { color: var(--lc-red); font-family: var(--lc-font); text-transform: uppercase; letter-spacing: 0.05em; }

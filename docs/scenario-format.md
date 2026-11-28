@@ -107,7 +107,8 @@ The timeline was checked against these distances: a ship sent from Tekanan III t
 ## Branching, command and battles (v0.8)
 Added for Sector Omicron. The test scenario "Engine test" (shown in the menu only while testing tools are on) uses each of these.
 
-- **Staggered arrival** (`fleet.arrival`). Starfleet can hold ships back, picked once at random when the fleet is assigned: one of the fleet's most capable ships (any within 80% of the best total rating, weighted by the square of the rating), or any non-combat ship. Starfleet's reply says which. Each held ship arrives at its own place and time. The player then picks the first wave from the rest, as part of Question One, and the others follow in later waves. Every ship arrives from outside the sector on a timed route, can't be redirected until it arrives, and can't be picked in a ship-choice prompt until then.
+- **Unavailable ships.** A ship can be out of action: still the admiral's and still on the board (greyed, with a reason and any return time), but it can't act, take orders, be picked in a ship-choice, or count toward any force or condition. `set-unavailable` takes ships out of action, for a number of hours (then back automatically, at `returnTo` if given) or until something brings them back; `set-available` brings them back. The GM can do the same in its reply (`statusUpdates`), sparingly: for example, a ship deep in a nebula and out of contact. A `remove-ships` with the default fate "reassigned" now makes ships unavailable instead of removing them; only "destroyed" removes a ship. Older saves are converted.
+- **Staggered arrival** (`fleet.arrival`). Starfleet can hold ships back, picked once at random when the fleet is assigned: one of the fleet's most capable ships (any within 80% of the best total rating, weighted by the square of the rating), or any non-combat ship. Starfleet's reply says which. Each held ship is unavailable until its arrival time, then comes into action at its own place. The player then picks the first wave from the rest, as part of Question One, and the others follow in later waves. Every ship arrives from outside the sector on a timed route, can't be redirected until it arrives, and can't be picked in a ship-choice prompt until then.
 - **Ships under someone else's command.**
   - `set-command` hands ships to another commander (an ambassador) or back to the admiral (`null`). The GM moves such a ship as its commander would, giving notice in character; the admiral can only ask.
   - With `hostile: true` the ship is seized: no one's orders move it, only the scenario's.
@@ -309,7 +310,12 @@ export interface PostureRule {
  */
 export interface ArrivalPlan {
   from: string;                  // "Starbase 14": shown in each arriving ship's task
-  holdBack?: { pick: "largest" | "non-combat"; reason: string; arriveAt: number; at?: string; task?: string }[];  // arriveAt: hours; at: a location id (default the starbase)
+  /**
+   * Ships Starfleet holds back, picked once when the fleet is assigned. "most-capable": a random
+   * pick among the fleet's strongest ships (within 80% of the best total rating, weighted by its square);
+   * "non-combat": a random non-combat ship. arriveAt: hours; at: a location id (default the starbase).
+   */
+  holdBack?: { pick: "most-capable" | "non-combat"; reason: string; arriveAt: number; at?: string; task?: string }[];
   waves: { size?: number; arriveAt: number; label: string }[];   // the last wave takes whatever remains
   prompt: string;                // shown above the wave choice
 }
@@ -455,6 +461,7 @@ export interface Outcome {
 export type Effect =
   | { type: "set-flag"; flag: string; value: string | number | boolean }
   | { type: "adjust-standing"; factionId: string; delta: number }
+  /** fate "destroyed" (default "reassigned"): the ship is lost for good. A reassigned ship stays on the board as unavailable. */
   | { type: "remove-ships"; selector: ShipSelector; count: number; reason: string; fate?: "destroyed" | "reassigned" }
   | { type: "reveal"; secretId: string }
   | { type: "log"; text: string }
@@ -463,7 +470,11 @@ export type Effect =
   /** Put ships under someone else's command (null: back under the admiral). hostile: seized, and not Starfleet's to move. */
   | { type: "set-command"; selector: ShipSelector; commandedBy: string | null; hostile?: boolean }
   /** The scenario moves ships: a timed journey like any other. */
-  | { type: "move-ship"; selector: ShipSelector; to: string; speed?: string | number; task: string };
+  | { type: "move-ship"; selector: ShipSelector; to: string; speed?: string | number; task: string }
+  /** Take ships out of action: still the admiral's, but unable to act. forHours: back automatically after that long (at returnTo, if given); absent: until something brings them back. */
+  | { type: "set-unavailable"; selector: ShipSelector; reason: string; forHours?: number; returnTo?: string }
+  /** Bring unavailable ships back into action. */
+  | { type: "set-available"; selector: ShipSelector; task?: string };
 
 export type ShipSelector =
   | "strongest"                  // highest total rating (ties: longer hull)

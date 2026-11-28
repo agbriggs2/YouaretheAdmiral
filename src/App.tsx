@@ -11,7 +11,7 @@ import { isDev, toggleDev } from "./engine/dev";
 import { mapProblems, stageTime } from "./engine/travel";
 import { campaignHtml, campaignText } from "./engine/exportCampaign";
 import { getSample, gradeStage, writeReply } from "./engine/gm";
-import { contactsNow, firstWaveSize, heldBack, pickHeldBack, scheduleArrivals } from "./engine/mechanics";
+import { contactsNow, firstWaveSize, holdBack, scheduleArrivals } from "./engine/mechanics";
 import { loadGame, saveLocal, saveRemote } from "./engine/storage";
 
 const ORBIT_LABEL: Record<string, string> = { "planet-orbit": "In planetary orbit", "star-orbit": "In orbit of the star", "open-space": "In open space" };
@@ -135,17 +135,17 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
         if (RULES.posture && postureTriggered(RULES, fleet, SHIPS_BY_ID)) {
           working = applyEffects(working, [...RULES.posture.effects, { type: "set-flag", flag: RULES.posture.flag, value: "heavy" }], "q1", SHIPS_BY_ID, undefined, S);
         }
-        // Staggered arrival: Starfleet's hold-backs are picked once, now, and kept.
-        const holds = RULES.arrival ? pickHeldBack(RULES.arrival, fleet, SHIPS_BY_ID) : [];
-        working = { ...working, answers: { ...working.answers, "q1-held": JSON.stringify(holds) }, flags: { ...working.flags, "q1-outcome": graded.id }, submitted: { ...working.submitted, q1alloc: true } };
+        // Staggered arrival: Starfleet holds some ships back, picked once, now; they are unavailable until they arrive.
+        if (RULES.arrival) working = { ...working, fleet: holdBack(RULES.arrival, working, SHIPS_BY_ID) };
+        working = { ...working, flags: { ...working.flags, "q1-outcome": graded.id }, submitted: { ...working.submitted, q1alloc: true } };
         setState(working);
       }
       // Step 2: Starfleet Command's reply announcing the ships.
       const outcome = q1.review!.outcomes.find((o) => o.id === working.flags["q1-outcome"]) ?? q1.review!.outcomes[0];
       const notes = RULES.posture && working.flags[RULES.posture.flag] === "heavy" ? [RULES.posture.gmNote] : [];
       if (RULES.arrival) {
-        const held = heldBack(RULES.arrival, working.fleet, JSON.parse(working.answers["q1-held"] || "[]"));
-        if (held.length) notes.push(`Starfleet is holding some assigned ships back for now; say so plainly in the reply: ${held.map((h) => `${h.ship.name} (${h.rule.reason})`).join("; ")}. The rest come from ${RULES.arrival.from} in waves the admiral will choose.`);
+        const held = working.fleet.filter((f) => f.unavailable);
+        if (held.length) notes.push(`Starfleet is holding some assigned ships back for now; say so plainly in the reply: ${held.map((f) => `${f.name} (${f.unavailable!.reason})`).join("; ")}. The rest come from ${RULES.arrival.from} in waves the admiral will choose.`);
       }
       const t = await writeReply(S, q1, working, SHIPS_BY_ID, outcome, notes);
       setState((s) => ({ ...s, transmissions: [...s.transmissions.filter((x) => x.stageId !== "q1"), t], submitted: { ...s.submitted, q1: true } }));
@@ -172,14 +172,13 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
   };
   // Staggered arrival: Starfleet holds some ships back, and the admiral picks the first wave.
   const plan = RULES.arrival;
-  const heldStored: { uid: string; rule: number }[] = (() => { try { return JSON.parse(state.answers["q1-held"] || "[]"); } catch { return []; } })();
-  const held = plan ? heldBack(plan, state.fleet, heldStored) : [];
-  const waveSize = plan ? firstWaveSize(plan, state.fleet, held.length) : 0;
-  const firstWave: string[] = (() => { try { return JSON.parse(state.answers["q1-waves"] || "[]"); } catch { return []; } })().filter((id: string) => state.fleet.some((f) => f.uid === id) && !held.some((h) => h.ship.uid === id));
+  const held = plan ? state.fleet.filter((f) => f.unavailable) : [];
+  const waveSize = plan ? firstWaveSize(plan, state.fleet) : 0;
+  const firstWave: string[] = (() => { try { return JSON.parse(state.answers["q1-waves"] || "[]"); } catch { return []; } })().filter((id: string) => state.fleet.some((f) => f.uid === id && !f.unavailable));
   const wavesOk = !plan || firstWave.length === waveSize;
   const toggleWave = (id: string) => setAnswer("q1-waves", JSON.stringify(firstWave.includes(id) ? firstWave.filter((x) => x !== id) : firstWave.length < waveSize ? [...firstWave, id] : firstWave));
   const continueToQ2 = () => {
-    if (plan) setState((s) => ({ ...s, fleet: scheduleArrivals(s, plan, firstWave, heldStored) }));
+    if (plan) setState((s) => ({ ...s, fleet: scheduleArrivals(s, plan, firstWave) }));
     advance();
   };
 
@@ -332,10 +331,10 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
                     <div className="waves">
                       <h3 className="sub">Movement order</h3>
                       <p>{plan.prompt}</p>
-                      {held.map((h) => <p key={h.ship.uid} className="sector-note"><b>{h.ship.name}</b> ({SHIPS_BY_ID[h.ship.classId]?.name} class): {h.rule.reason}</p>)}
+                      {held.map((f) => <p key={f.uid} className="sector-note"><b>{f.name}</b> ({SHIPS_BY_ID[f.classId]?.name} class): {f.unavailable!.reason}</p>)}
                       <p className="muted small-text">Choose {waveSize} ship{waveSize === 1 ? "" : "s"} for the {plan.waves[0].label.toLowerCase()}. {plan.waves.slice(1).map((w) => w.label).join(" and ")} follow{plan.waves.length > 2 ? "" : "s"} with the rest.</p>
                       <ul className="wave-pick">
-                        {state.fleet.filter((f) => !held.some((h) => h.ship.uid === f.uid)).map((f) => (
+                        {state.fleet.filter((f) => !f.unavailable).map((f) => (
                           <li key={f.uid}>
                             <label className={`radio${firstWave.includes(f.uid) ? " on" : ""}`}>
                               <input type="checkbox" checked={firstWave.includes(f.uid)} disabled={!firstWave.includes(f.uid) && firstWave.length >= waveSize} onChange={() => toggleWave(f.uid)} />
@@ -394,16 +393,16 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
               <h3 className="sub board-head">
                 <button type="button" className="disclose" aria-expanded={boardOpen} onClick={toggleBoard}>
                   <span className="arrow" aria-hidden="true">{boardOpen ? "▾" : "▸"}</span> Ship board
-                  {state.fleet.length > 0 && <span className="muted count"> · {state.fleet.length} ships</span>}
+                  {state.fleet.length > 0 && <span className="muted count"> · {state.fleet.some((f) => f.unavailable) ? `${state.fleet.filter((f) => !f.unavailable).length} of ${state.fleet.length} available` : `${state.fleet.length} ships`}</span>}
                 </button>
               </h3>
               {!boardOpen ? null : state.fleet.length === 0 ? <p className="empty">{state.fleetRequest.lines.length ? `${state.fleetRequest.lines.reduce((n, l) => n + l.count, 0)} ships requested. Awaiting assignment.` : "No ships assigned."}</p> : (
                 <ul className="board">
                   {boardShips(state, SHIPS_BY_ID).map(({ ship: f, destroyed, reason }) => (
-                    <li key={f.uid} className={destroyed ? "destroyed" : f.condition === "damaged" ? "damaged" : undefined}>
-                      <span className="r-name">{f.name}{f.registry && <span className="reg"> {f.registry}</span>}{destroyed && <span className="tag lost">Destroyed</span>}{!destroyed && f.condition === "damaged" && <span className="tag hurt">Damaged</span>}</span>
+                    <li key={f.uid} className={destroyed ? "destroyed" : f.unavailable ? "unavailable" : f.condition === "damaged" ? "damaged" : undefined}>
+                      <span className="r-name">{f.name}{f.registry && <span className="reg"> {f.registry}</span>}{destroyed && <span className="tag lost">Destroyed</span>}{!destroyed && f.unavailable && <span className="tag off">Unavailable</span>}{!destroyed && !f.unavailable && f.condition === "damaged" && <span className="tag hurt">Damaged</span>}</span>
                       <span className="muted">{SHIPS_BY_ID[f.classId]?.name} · Capt. {f.captain ?? "unassigned"}{!destroyed && f.commandedBy && <span className={`tag ${f.hostileControl ? "lost" : "cmd"}`}>{f.hostileControl ? `Seized: ${f.commandedBy}` : `Under ${f.commandedBy}`}</span>}</span>
-                      <span className="r-pos">{destroyed ? reason : <><b>{whereText(S, state, f)}</b>{f.task ? ` · ${f.task}` : ""}</>}</span>
+                      <span className="r-pos">{destroyed ? reason : f.unavailable ? <><b>{(whereText(S, state, f).replace(/^Unavailable · ?/, "") || "until further notice").replace(/^./, (ch) => ch.toUpperCase())}</b> · {f.unavailable.reason}</> : <><b>{whereText(S, state, f)}</b>{f.task ? ` · ${f.task}` : ""}</>}</span>
                     </li>
                   ))}
                 </ul>
