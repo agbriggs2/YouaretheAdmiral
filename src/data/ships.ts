@@ -27,9 +27,9 @@ const SHEET_SHIPS: ShipClass[] = [
     reputation: "A serious, modern frontline ship, if less symbolic than a Galaxy.", sourceTier: "beta",
   },
   {
-    id: "excelsior", name: "Excelsior", faction: "Federation", era: "TNG", type: "Cruiser", category: "cruiser", combatRole: "combat-capable",
+    id: "excelsior", name: "Excelsior", faction: "Federation", era: "TNG", type: "Heavy Cruiser", category: "cruiser", combatRole: "combat-capable",
     tags: [], availability: "Common", status: "Second-line",
-    ratings: { firepower: 5, defense: 5, speed: 5, agility: 3, sensors: 6, science: 6, endurance: 5, logistics: 5, presence: 5 },
+    ratings: { firepower: 5, defense: 5, speed: 5, agility: 3, sensors: 7, science: 6, endurance: 7, logistics: 6, presence: 5 },
     registryRange: [2000, 42999], serviceEntry: 2285, lengthM: 467, crew: 750, evacuation: 5000, maxWarp: 9.2,
     weapons: "8× Type VIII phaser bank; 3× single-fire photon torpedo launcher (2 fore, 1 aft)", auxiliaryCraft: "8 shuttlecraft",
     summary: "Launched in 2285 as the transwarp 'Great Experiment'; production ships with conventional warp became one of Starfleet's most widespread and long-lived classes.",
@@ -62,7 +62,7 @@ const SHEET_SHIPS: ShipClass[] = [
   {
     id: "new-orleans", name: "New Orleans", faction: "Federation", era: "TNG", type: "Frigate", category: "frigate", combatRole: "combat-capable",
     tags: [], availability: "Uncommon", status: "Second-line",
-    ratings: { firepower: 4, defense: 4, speed: 6, agility: 6, sensors: 4, science: 3, endurance: 4, logistics: 3, presence: 4 },
+    ratings: { firepower: 4, defense: 3, speed: 6, agility: 6, sensors: 4, science: 3, endurance: 4, logistics: 3, presence: 4 },
     registryRange: [63000, 65999], serviceEntry: 2332, lengthM: 350, crew: 190, evacuation: 2500, maxWarp: 9.4,
     weapons: "4× Type VIII phaser array; 3× burst-fire photon torpedo launcher", auxiliaryCraft: "4 shuttlecraft",
     summary: "A 24th-century frigate with three distinctive forward-facing pods; ships of the class, such as the Thomas Paine and Rutledge, served in the 2360s.",
@@ -94,7 +94,7 @@ const SHEET_SHIPS: ShipClass[] = [
   },
   {
     id: "steamrunner", name: "Steamrunner", faction: "Federation", era: "TNG", type: "Light Cruiser", category: "light-cruiser", combatRole: "combat-capable",
-    tags: [], availability: "Uncommon", status: "Frontline",
+    tags: [], availability: "Common", status: "Frontline",
     ratings: { firepower: 4, defense: 5, speed: 7, agility: 7, sensors: 5, science: 4, endurance: 4, logistics: 4, presence: 4 },
     registryRange: [51000, 56999], serviceEntry: 2371, lengthM: 244, crew: 185, evacuation: 1500, maxWarp: 9.5,
     weapons: "6× Type IX phaser array; 2× burst-fire photon torpedo launcher", auxiliaryCraft: "4 shuttlecraft",

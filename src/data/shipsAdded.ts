@@ -40,8 +40,8 @@ export const ADDED_SHIPS: ShipClass[] = [
   },
   {
     id: "intrepid", name: "Intrepid", faction: "Federation", era: "TNG", type: "Light Explorer", category: "light-cruiser", combatRole: "combat-capable",
-    tags: ["planetfall"], availability: "Uncommon", status: "Frontline",
-    ratings: { firepower: 5, defense: 6, speed: 9, agility: 8, sensors: 8, science: 8, endurance: 7, logistics: 5, presence: 5 },
+    tags: ["planetfall"], availability: "Rare", status: "Frontline",
+    ratings: { firepower: 4, defense: 6, speed: 9, agility: 8, sensors: 8, science: 8, endurance: 7, logistics: 3, presence: 4 },
     registryRange: [74500, 74999], serviceEntry: 2371, lengthM: 344.5, crew: 141, evacuation: 1000, maxWarp: 9.8,
     weapons: "13× Type X phaser array; 4× photon torpedo launcher", auxiliaryCraft: "4 shuttlecraft; 1 Delta Flyer–type craft in some ships",
     summary: "A fast, sophisticated mid-sized explorer with bio-neural systems and variable-geometry nacelles, able to land on a planet. Its rated maximum is warp 9.975 for short bursts; warp 9.8 is used here for sustained travel.",
@@ -51,7 +51,7 @@ export const ADDED_SHIPS: ShipClass[] = [
   },
   {
     id: "norway", name: "Norway", faction: "Federation", era: "TNG", type: "Light Cruiser", category: "light-cruiser", combatRole: "combat-capable",
-    tags: [], availability: "Uncommon", status: "Frontline",
+    tags: [], availability: "Common", status: "Frontline",
     ratings: { firepower: 5, defense: 5, speed: 7, agility: 6, sensors: 6, science: 5, endurance: 5, logistics: 5, presence: 5 },
     registryRange: [64900, 65399], serviceEntry: 2369, lengthM: 364, crew: 190, evacuation: 1500, maxWarp: 9.5,
     weapons: "6× Type X phaser array; 2× burst-fire photon torpedo launcher", auxiliaryCraft: "6 shuttlecraft",
@@ -94,9 +94,9 @@ export const ADDED_SHIPS: ShipClass[] = [
     reputation: "A veteran ship: reads as routine presence.", sourceTier: "beta",
   },
   {
-    id: "centaur", name: "Centaur", faction: "Federation", era: "TNG", type: "Light Cruiser", category: "light-cruiser", combatRole: "combat-capable",
+    id: "centaur", name: "Centaur", faction: "Federation", era: "TNG", type: "Frigate", category: "frigate", combatRole: "combat-capable",
     tags: [], availability: "Uncommon", status: "Second-line",
-    ratings: { firepower: 4, defense: 4, speed: 5, agility: 4, sensors: 5, science: 4, endurance: 5, logistics: 4, presence: 4 },
+    ratings: { firepower: 3, defense: 3, speed: 5, agility: 4, sensors: 4, science: 4, endurance: 4, logistics: 3, presence: 3 },
     registryRange: [42000, 42999], serviceEntry: 2340, lengthM: 325, crew: 300, evacuation: 2000, maxWarp: 9.2,
     weapons: "6× Type VIII phaser array; 2× photon torpedo launcher (weapons pod)", auxiliaryCraft: "4 shuttlecraft",
     summary: "An Excelsior-derived design with Miranda-style nacelles and a weapons pod, seen in the Dominion War (the USS Centaur).",
@@ -105,9 +105,9 @@ export const ADDED_SHIPS: ShipClass[] = [
     reputation: "A second-line workhorse.", sourceTier: "beta",
   },
   {
-    id: "challenger", name: "Challenger", faction: "Federation", era: "TNG", type: "Cruiser", category: "cruiser", combatRole: "combat-capable",
-    tags: [], availability: "Uncommon", status: "Second-line",
-    ratings: { firepower: 5, defense: 6, speed: 6, agility: 4, sensors: 7, science: 6, endurance: 6, logistics: 6, presence: 5 },
+    id: "challenger", name: "Challenger", faction: "Federation", era: "TNG", type: "Light Cruiser", category: "light-cruiser", combatRole: "combat-capable",
+    tags: [], availability: "Rare", status: "Second-line",
+    ratings: { firepower: 4, defense: 5, speed: 5, agility: 4, sensors: 6, science: 6, endurance: 5, logistics: 5, presence: 4 },
     registryRange: [57400, 57699], serviceEntry: 2362, lengthM: 450, crew: 450, evacuation: 4000, maxWarp: 9.4,
     weapons: "8× Type X phaser array; 2× photon torpedo launcher", auxiliaryCraft: "8 shuttlecraft",
     summary: "A cruiser of the 2360s built from Galaxy- and Nebula-class components. The USS Buran was lost at Wolf 359.",
@@ -116,9 +116,9 @@ export const ADDED_SHIPS: ShipClass[] = [
     reputation: "A capable, unremarkable cruiser.", sourceTier: "beta",
   },
   {
-    id: "springfield", name: "Springfield", faction: "Federation", era: "TNG", type: "Patrol Cruiser", category: "cruiser", combatRole: "combat-capable",
-    tags: [], availability: "Uncommon", status: "Second-line",
-    ratings: { firepower: 6, defense: 5, speed: 6, agility: 4, sensors: 5, science: 4, endurance: 6, logistics: 5, presence: 5 },
+    id: "springfield", name: "Springfield", faction: "Federation", era: "TNG", type: "Patrol Cruiser", category: "light-cruiser", combatRole: "combat-capable",
+    tags: [], availability: "Rare", status: "Second-line",
+    ratings: { firepower: 3, defense: 4, speed: 5, agility: 4, sensors: 5, science: 4, endurance: 6, logistics: 4, presence: 4 },
     registryRange: [57200, 57399], serviceEntry: 2360, lengthM: 405, crew: 350, evacuation: 3000, maxWarp: 9.3,
     weapons: "8× Type X phaser array; 3× photon torpedo launcher", auxiliaryCraft: "6 shuttlecraft",
     summary: "A Galaxy-era cruiser with a large saucer and a single nacelle pair; the USS Chekov was lost at Wolf 359.",
@@ -131,7 +131,7 @@ export const ADDED_SHIPS: ShipClass[] = [
   {
     id: "achilles", name: "Achilles", faction: "Federation", era: "TNG", type: "Tactical Cruiser", category: "light-cruiser", combatRole: "warship",
     tags: [], availability: "Ultra-rare", status: "Experimental",
-    ratings: { firepower: 9, defense: 8, speed: 8, agility: 7, sensors: 4, science: 3, endurance: 4, logistics: 3, presence: 5 },
+    ratings: { firepower: 9, defense: 8, speed: 8, agility: 7, sensors: 4, science: 3, endurance: 4, logistics: 3, presence: 6 },
     registryRange: [22300, 22499], serviceEntry: 2375, lengthM: 350, crew: 220, evacuation: 800, maxWarp: 9.7,
     weapons: "Pulse phaser cannons; Type XII phaser arrays; quantum and photon torpedo launchers; ablative armor", auxiliaryCraft: "2 shuttlecraft",
     summary: "A late Dominion War design that takes the Defiant's principles to a larger hull: built to go toe-to-toe with Dominion battlecruisers through high-impulse hit-and-run attacks and devastating alpha strikes. The first ships launched only in the war's final months, with no scientific or exploratory features at all.",
@@ -158,8 +158,8 @@ export const ADDED_SHIPS: ShipClass[] = [
   // ── Speculative (ASDB) ─────────────────────────────────
   {
     id: "andromeda", name: "Andromeda", faction: "Federation", era: "TNG", type: "Light Explorer", category: "light-cruiser", combatRole: "combat-capable",
-    tags: [], availability: "Uncommon", status: "Second-line",
-    ratings: { firepower: 4, defense: 5, speed: 7, agility: 6, sensors: 7, science: 7, endurance: 7, logistics: 4, presence: 4 },
+    tags: [], availability: "Rare", status: "Second-line",
+    ratings: { firepower: 4, defense: 5, speed: 7, agility: 6, sensors: 7, science: 7, endurance: 6, logistics: 3, presence: 4 },
     registryRange: [66000, 66999], serviceEntry: 2364, lengthM: 349, crew: 289, evacuation: 1500, maxWarp: 9.5,
     weapons: "6× Type X phaser array; 2× photon torpedo launcher", auxiliaryCraft: "4 shuttlecraft",
     summary: "A frontier explorer of the mid-2360s and in many ways the Intrepid's precursor. A refit prototype with Intrepid-style nacelles performed well but cost more than building new Intrepids.",
@@ -179,9 +179,9 @@ export const ADDED_SHIPS: ShipClass[] = [
     reputation: "An everyday freighter nobody notices.", sourceTier: "fanon", sources: asdb("deneva"),
   },
   {
-    id: "hokulea", name: "Hokule'a", faction: "Federation", era: "TNG", type: "Heavy Cruiser", category: "cruiser", combatRole: "combat-capable",
+    id: "hokulea", name: "Hokule'a", faction: "Federation", era: "TNG", type: "Cruiser", category: "cruiser", combatRole: "combat-capable",
     tags: [], availability: "Uncommon", status: "Obsolescent",
-    ratings: { firepower: 4, defense: 5, speed: 4, agility: 2, sensors: 5, science: 5, endurance: 6, logistics: 6, presence: 6 },
+    ratings: { firepower: 4, defense: 5, speed: 4, agility: 3, sensors: 5, science: 5, endurance: 6, logistics: 6, presence: 6 },
     registryRange: [15000, 19999], serviceEntry: 2305, lengthM: 542, crew: 650, evacuation: 5000, maxWarp: 9.1,
     weapons: "10× Type VIII phaser bank; 3× photon torpedo launcher", auxiliaryCraft: "8 shuttlecraft",
     summary: "An early 24th-century heavy cruiser built as an alternative to the Excelsior class: big, solid and slow.",
@@ -191,7 +191,7 @@ export const ADDED_SHIPS: ShipClass[] = [
   },
   {
     id: "korolev", name: "Korolev", faction: "Federation", era: "TNG", type: "Heavy Cruiser", category: "cruiser", combatRole: "combat-capable",
-    tags: [], availability: "Uncommon", status: "Second-line",
+    tags: [], availability: "Rare", status: "Second-line",
     ratings: { firepower: 6, defense: 6, speed: 5, agility: 4, sensors: 6, science: 6, endurance: 6, logistics: 6, presence: 6 },
     registryRange: [58000, 58899], serviceEntry: 2345, lengthM: 417, crew: 550, evacuation: 4000, maxWarp: 9.1,
     weapons: "8× Type IX phaser array; 2× photon torpedo launcher", auxiliaryCraft: "6 shuttlecraft; 1 captain's yacht",
@@ -213,8 +213,8 @@ export const ADDED_SHIPS: ShipClass[] = [
   },
   {
     id: "merced", name: "Merced", faction: "Federation", era: "TNG", type: "Frigate", category: "frigate", combatRole: "combat-capable",
-    tags: [], availability: "Uncommon", status: "Obsolescent",
-    ratings: { firepower: 3, defense: 4, speed: 4, agility: 3, sensors: 4, science: 3, endurance: 5, logistics: 4, presence: 3 },
+    tags: [], availability: "Rare", status: "Obsolescent",
+    ratings: { firepower: 2, defense: 4, speed: 4, agility: 3, sensors: 4, science: 3, endurance: 5, logistics: 4, presence: 3 },
     registryRange: [36000, 37999], serviceEntry: 2312, lengthM: 336, crew: 250, evacuation: 1500, maxWarp: 8.8,
     weapons: "6× Type VIII phaser bank; 2× photon torpedo launcher (Cardassian War refit)", auxiliaryCraft: "4 shuttlecraft",
     summary: "A durable frigate designed shortly after the Excelsior class; the longest-serving frigate type in Starfleet. It is being decommissioned, with about forty left.",
@@ -224,7 +224,7 @@ export const ADDED_SHIPS: ShipClass[] = [
   },
   {
     id: "renaissance", name: "Renaissance", faction: "Federation", era: "TNG", type: "Light Cruiser", category: "light-cruiser", combatRole: "combat-capable",
-    tags: [], availability: "Uncommon", status: "Obsolescent",
+    tags: [], availability: "Rare", status: "Obsolescent",
     ratings: { firepower: 4, defense: 4, speed: 4, agility: 4, sensors: 5, science: 5, endurance: 5, logistics: 4, presence: 4 },
     registryRange: [40000, 45999], serviceEntry: 2305, lengthM: 330, crew: 240, evacuation: 1500, maxWarp: 9.0,
     weapons: "Type VIII phaser strips (2360s refit); 2× photon torpedo launcher", auxiliaryCraft: "4 shuttlecraft; survival and recovery vehicles on refitted ships",
