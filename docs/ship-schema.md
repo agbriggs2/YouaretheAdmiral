@@ -172,9 +172,9 @@ interface EraProfile {
 | Category | Warship | Combat-capable | Non-combat |
 |---|---|---|---|
 | capital | Sovereign | Galaxy, Ambassador | |
-| cruiser | Akira, Prometheus | Nebula, Excelsior, Challenger, Springfield, Hokule'a, Korolev | |
-| light-cruiser | Achilles | Steamrunner, Intrepid, Norway, Sequoia, Andromeda, Constellation, Centaur, Renaissance | |
-| frigate | Defiant | Miranda, New Orleans, Saber, Merced | |
+| cruiser | Akira, Prometheus | Nebula, Korolev, Excelsior, Hokule'a | |
+| light-cruiser | Achilles | Intrepid, Andromeda, Norway, Sequoia, Steamrunner, Challenger, Springfield, Renaissance, Constellation | |
+| frigate | Defiant | New Orleans, Saber, Centaur, Merced, Miranda | |
 | scout | | Cheyenne | |
 | science | | | Oberth, Nova |
 | transport | | | Istanbul, Sydney, Olympic, Deneva, Mediterranean, Yorkshire |
