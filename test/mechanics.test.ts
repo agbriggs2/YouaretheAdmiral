@@ -183,11 +183,13 @@ ok(hit.departed.some((d) => d.name === "Kestrel" && d.fate === "destroyed"), "th
   const o = Object.fromEntries(catalogueFor(sectorOmicron).map((c) => [c.id, c]));
   ok(a.nebula.status === "Frontline" && a.nebula.availability === "Uncommon", "Alpha: Nebula frontline, uncommon");
   ok(o.nebula.status === "Frontline" && o.nebula.availability === "Common", "Omicron: Nebula frontline, common");
-  ok(a.hokulea.availability === "Uncommon" && o.hokulea.availability === "Rare", "Hokule'a rarity differs by scenario");
+  
   ok(!a.prometheus && o.prometheus.status === "Experimental", "Prometheus absent in 2372, offered in 2380");
   ok(a.nova.availability === "Rare" && o.nova.availability === "Common", "Nova rarity by scenario");
   ok(a.cheyenne.category === "cruiser" && !catalogueFor(sectorAlpha).some((c) => c.category === "scout"), "no scout category left");
   ok(a.galaxy.ratings.firepower === o.galaxy.ratings.firepower, "ratings shared");
+  ok(!a.luna && !a.bradbury && o.luna?.availability === "Rare" && o.bradbury?.category === "cruiser", "Luna and Bradbury in 2380 only");
+  ok(!o.hokulea && !o.constellation && !o.merced && !!a.hokulea, "retired classes not offered in 2380");
 }
 
 console.log(fails ? `\n${fails} FAILED` : "\nAll passed");

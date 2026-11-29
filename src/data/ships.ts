@@ -161,10 +161,10 @@ export function shipsByIdFor(roster?: Roster): Record<string, ShipClass> {
   return Object.fromEntries(shipsFor(roster).map((s) => [s.id, s]));
 }
 
-/** The classes a scenario offers: Federation, of its era, in service by its year, and in its roster. */
+/** The classes a scenario offers: Federation, of its era, in service by its year, in its roster, and not retired. */
 export function catalogueFor(s: { era: string; year: number; shipRoster?: Roster }): ShipClass[] {
   const roster = s.shipRoster ?? ROSTER_2372;
-  return shipsFor(roster).filter((c) => c.faction === "Federation" && c.era === s.era && (c.serviceEntry ?? 0) <= s.year && !!roster[c.id]);
+  return shipsFor(roster).filter((c) => c.faction === "Federation" && c.era === s.era && (c.serviceEntry ?? 0) <= s.year && !!roster[c.id] && c.availability !== "Retired" && c.status !== "Retired");
 }
 
 /** Resolved with the 2372 roster; for code with no scenario at hand. */

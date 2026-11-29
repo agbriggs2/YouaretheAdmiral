@@ -1,6 +1,7 @@
 /**
  * Status and rarity are set per scenario, not per class: the same hull is frontline in one year
- * and second-line a few years later. A scenario offers only the classes in its roster.
+ * and second-line a few years later. A scenario offers only the classes in its roster, and never
+ * one whose availability (or status) is "Retired".
  */
 export interface RosterEntry { status: string; availability: string }
 export type Roster = Record<string, RosterEntry>;
@@ -53,7 +54,7 @@ export const ROSTER_2380: Roster = {
   "akira": { status: "Frontline", availability: "Uncommon" },
   "korolev": { status: "Obsolescent", availability: "Rare" },
   "excelsior": { status: "Obsolescent", availability: "Uncommon" },
-  "hokulea": { status: "Obsolescent", availability: "Rare" },
+  "hokulea": { status: "Obsolescent", availability: "Retired" },
   "intrepid": { status: "Frontline", availability: "Uncommon" },
   "achilles": { status: "Experimental", availability: "Ultra-rare" },
   "norway": { status: "Frontline", availability: "Common" },
@@ -63,13 +64,15 @@ export const ROSTER_2380: Roster = {
   "challenger": { status: "Second-line", availability: "Uncommon" },
   "springfield": { status: "Second-line", availability: "Uncommon" },
   "renaissance": { status: "Obsolescent", availability: "Rare" },
-  "constellation": { status: "Obsolescent", availability: "Ultra-rare" },
+  "constellation": { status: "Obsolescent", availability: "Retired" },
   "defiant": { status: "Frontline", availability: "Uncommon" },
   "new-orleans": { status: "Second-line", availability: "Uncommon" },
   "saber": { status: "Frontline", availability: "Common" },
   "centaur": { status: "Obsolescent", availability: "Rare" },
-  "merced": { status: "Obsolescent", availability: "Ultra-rare" },
+  "merced": { status: "Obsolescent", availability: "Retired" },
   "miranda": { status: "Obsolescent", availability: "Uncommon" },
+  "luna": { status: "Frontline", availability: "Rare" },
+  "bradbury": { status: "Frontline", availability: "Rare" },
   "cheyenne": { status: "Second-line", availability: "Rare" },
   "nova": { status: "Frontline", availability: "Common" },
   "oberth": { status: "Obsolescent", availability: "Common" },

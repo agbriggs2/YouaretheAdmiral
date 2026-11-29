@@ -7,6 +7,8 @@
   - A scenario offers only the classes in its roster (and in service by its year). Non-Federation classes such as the D'Kora keep their own status and rarity.
   - Derived terms follow the roster: for example, Ultra-rare classes (in 2380: Sovereign, Prometheus, Achilles, Constellation, Merced) are locked to one per request.
 - **The scout category is gone.** The Cheyenne is a cruiser (type still Scout Cruiser); both scenarios drop the Scout request group.
+- **Two post-war cruisers, 2380 only:** Luna (2379; explorer, combat-capable; Nebula's successor, far behind the Sovereign tactically, a little ahead of it in support) and Bradbury (2377; well-rounded cruiser, about Nebula/Akira strength). Both Frontline and Rare in 2380. Canon classes with our figures (`beta`).
+- **Retired:** a roster can mark a class Retired; it is then never offered or assigned. In 2380: Hokule'a, Constellation, Merced.
 - **Sheet sync (Nov 29):** the Challenger is a cruiser again; Challenger, Akira and Cheyenne ratings revised; the Nova is Rare in 2372.
 - **The balance era stays TNG for both.** A post-Nemesis era may come later; for now the roster carries the difference.
 
@@ -22,7 +24,7 @@
   - `heavy-combat` (Sovereign, Prometheus), for scenario bans such as Sector Omicron's;
   - `escort`, `medical`, `supply`, `multi-vector`.
 - **New source tier `fanon`:** a published fan design, currently the Advanced Starship Design Bureau (ASDB, marked "speculative, backstage"). Each fanon entry lists its ASDB page in `sources`. Where ASDB gives no figure (crew, warp, weapons and so on), the value is our own, in keeping with the class's stated role and era.
-- **The catalogue has 34 classes:** the 13 from the spreadsheet, plus 20 added for Sector Omicron, plus one beta-canon class.
+- **The catalogue had 34 classes at v0.7:** the 13 from the spreadsheet, plus 20 added for Sector Omicron, plus one beta-canon class.
   - **Canon:** Centaur, Challenger, Constellation, Defiant, Intrepid, Norway, Nova, Olympic, Prometheus, Sovereign, Springfield.
   - **ASDB:** Andromeda, Deneva, Hokule'a, Korolev, Mediterranean, Merced, Renaissance, Sequoia, Yorkshire.
   - **Beta canon (licensed games):** Achilles, from *Star Trek: Deep Space Nine – Dominion Wars* (2001). Experimental, Ultra-rare warship light cruiser, entering service in 2375: tactically between the Defiant and the Sovereign, with non-combat ratings a little below the light-cruiser norm.
@@ -188,7 +190,7 @@ interface EraProfile {
 | Category | Warship | Combat-capable | Non-combat |
 |---|---|---|---|
 | capital | Sovereign | Galaxy, Ambassador | |
-| cruiser | Akira, Prometheus | Nebula, Challenger, Korolev, Excelsior, Cheyenne, Hokule'a | |
+| cruiser | Akira, Prometheus | Luna, Bradbury, Nebula, Challenger, Korolev, Excelsior, Cheyenne, Hokule'a | |
 | light-cruiser | Achilles | Intrepid, Andromeda, Norway, Sequoia, Steamrunner, Springfield, Renaissance, Constellation | |
 | frigate | Defiant | New Orleans, Saber, Centaur, Merced, Miranda | |
 | science | | | Oberth, Nova |
@@ -232,6 +234,8 @@ interface EraProfile {
 | Sovereign | NCC-73800 – 75999 | canon example (Sovereign 73811) |
 | Defiant | NCC-74200 – 75699 | canon examples (Defiant 74205, Valiant 74210, São Paulo 75633) |
 | Intrepid | NCC-74500 – 74999 | canon examples (Intrepid 74600, Voyager 74656, Bellerophon 74705) |
+| Bradbury | NCC-78000 – 79499 | Claude estimate for production ships (canon prototype NX-72307) |
+| Luna | NCC-80101 – 80199 | canon/beta examples (Luna 80101, Titan 80102) |
 
 Canon doesn't always follow the chronological rule (the Steamrunner and Saber entered service after the Galaxy but carry lower numbers). Where canon examples exist, they take priority.
 
