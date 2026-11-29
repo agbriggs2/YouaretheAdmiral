@@ -1,13 +1,13 @@
-import type { ShipClass } from "../engine/shipTypes";
+import type { ShipClassData } from "../engine/shipTypes";
 
 const asdb = (page: string) => [`ASDB (speculative, backstage): https://www.trekships.org/${page}.htm`];
 
 /** Classes added for Sector Omicron: canon designs, plus speculative designs from the Advanced Starship Design Bureau. */
-export const ADDED_SHIPS: ShipClass[] = [
+export const ADDED_SHIPS: ShipClassData[] = [
   // ── Canon ──────────────────────────────────────────────
   {
     id: "sovereign", name: "Sovereign", faction: "Federation", era: "TNG", type: "Heavy Explorer", category: "capital", combatRole: "warship",
-    tags: ["capital", "heavy-combat"], availability: "Ultra-rare", status: "Frontline",
+    tags: ["capital", "heavy-combat"],
     ratings: { firepower: 10, defense: 10, speed: 9, agility: 5, sensors: 9, science: 8, endurance: 9, logistics: 8, presence: 10 },
     registryRange: [73800, 75999], serviceEntry: 2372, lengthM: 685.7, crew: 855, evacuation: 8000, maxWarp: 9.8,
     weapons: "16× Type XII phaser array; 1× quantum torpedo launcher; 10× photon torpedo launcher", auxiliaryCraft: "14 shuttlecraft; 1 captain's yacht",
@@ -18,7 +18,7 @@ export const ADDED_SHIPS: ShipClass[] = [
   },
   {
     id: "prometheus", name: "Prometheus", faction: "Federation", era: "TNG", type: "Tactical Cruiser", category: "cruiser", combatRole: "warship",
-    tags: ["heavy-combat", "multi-vector"], availability: "Ultra-rare", status: "Experimental",
+    tags: ["heavy-combat", "multi-vector"],
     ratings: { firepower: 9, defense: 8, speed: 10, agility: 7, sensors: 7, science: 4, endurance: 5, logistics: 4, presence: 7 },
     registryRange: [59600, 59999], serviceEntry: 2374, lengthM: 414.5, crew: 136, evacuation: 1500, maxWarp: 9.9,
     weapons: "Type XII phaser arrays; photon and quantum torpedo launchers; regenerative shields; ablative armor", auxiliaryCraft: "4 shuttlecraft",
@@ -29,7 +29,7 @@ export const ADDED_SHIPS: ShipClass[] = [
   },
   {
     id: "defiant", name: "Defiant", faction: "Federation", era: "TNG", type: "Escort", category: "frigate", combatRole: "warship",
-    tags: ["escort"], availability: "Rare", status: "Frontline",
+    tags: ["escort"],
     ratings: { firepower: 8, defense: 7, speed: 7, agility: 9, sensors: 4, science: 1, endurance: 2, logistics: 2, presence: 6 },
     registryRange: [74200, 75699], serviceEntry: 2370, lengthM: 170.7, crew: 50, evacuation: 150, maxWarp: 9.5,
     weapons: "4× pulse phaser cannon; 2× Type X phaser array; quantum and photon torpedo launchers; ablative armor", auxiliaryCraft: "2 shuttlecraft",
@@ -40,7 +40,7 @@ export const ADDED_SHIPS: ShipClass[] = [
   },
   {
     id: "intrepid", name: "Intrepid", faction: "Federation", era: "TNG", type: "Light Explorer", category: "light-cruiser", combatRole: "combat-capable",
-    tags: ["planetfall"], availability: "Rare", status: "Frontline",
+    tags: ["planetfall"],
     ratings: { firepower: 4, defense: 6, speed: 9, agility: 8, sensors: 8, science: 8, endurance: 7, logistics: 3, presence: 4 },
     registryRange: [74500, 74999], serviceEntry: 2371, lengthM: 344.5, crew: 141, evacuation: 1000, maxWarp: 9.8,
     weapons: "13× Type X phaser array; 4× photon torpedo launcher", auxiliaryCraft: "4 shuttlecraft; 1 Delta Flyer–type craft in some ships",
@@ -51,7 +51,7 @@ export const ADDED_SHIPS: ShipClass[] = [
   },
   {
     id: "norway", name: "Norway", faction: "Federation", era: "TNG", type: "Light Cruiser", category: "light-cruiser", combatRole: "combat-capable",
-    tags: [], availability: "Common", status: "Frontline",
+    tags: [],
     ratings: { firepower: 5, defense: 5, speed: 7, agility: 6, sensors: 6, science: 5, endurance: 5, logistics: 5, presence: 5 },
     registryRange: [64900, 65399], serviceEntry: 2369, lengthM: 364, crew: 190, evacuation: 1500, maxWarp: 9.5,
     weapons: "6× Type X phaser array; 2× burst-fire photon torpedo launcher", auxiliaryCraft: "6 shuttlecraft",
@@ -62,7 +62,7 @@ export const ADDED_SHIPS: ShipClass[] = [
   },
   {
     id: "nova", name: "Nova", faction: "Federation", era: "TNG", type: "Science", category: "science", combatRole: "non-combat",
-    tags: ["science"], availability: "Common", status: "Frontline",
+    tags: ["science"],
     ratings: { firepower: 2, defense: 3, speed: 4, agility: 5, sensors: 8, science: 7, endurance: 4, logistics: 2, presence: 2 },
     registryRange: [72300, 72799], serviceEntry: 2368, lengthM: 165, crew: 80, evacuation: 400, maxWarp: 9.0,
     weapons: "4× Type X phaser array; 2× photon torpedo launcher (defensive)", auxiliaryCraft: "2 shuttlecraft",
@@ -73,7 +73,7 @@ export const ADDED_SHIPS: ShipClass[] = [
   },
   {
     id: "olympic", name: "Olympic", faction: "Federation", era: "TNG", type: "Hospital Ship", category: "transport", combatRole: "non-combat",
-    tags: ["transport", "medical"], availability: "Uncommon", status: "Frontline",
+    tags: ["transport", "medical"],
     ratings: { firepower: 2, defense: 3, speed: 4, agility: 3, sensors: 5, science: 6, endurance: 6, logistics: 7, presence: 3 },
     registryRange: [58900, 59299], serviceEntry: 2360, lengthM: 310, crew: 300, evacuation: 6000, maxWarp: 9.0,
     weapons: "4× Type IX phaser array (defensive)", auxiliaryCraft: "8 medical shuttles",
@@ -84,7 +84,7 @@ export const ADDED_SHIPS: ShipClass[] = [
   },
   {
     id: "constellation", name: "Constellation", faction: "Federation", era: "TNG", type: "Star Cruiser", category: "light-cruiser", combatRole: "combat-capable",
-    tags: [], availability: "Rare", status: "Obsolescent",
+    tags: [],
     ratings: { firepower: 3, defense: 3, speed: 4, agility: 3, sensors: 5, science: 5, endurance: 6, logistics: 4, presence: 3 },
     registryRange: [2500, 9999], serviceEntry: 2285, lengthM: 310, crew: 300, evacuation: 1500, maxWarp: 9.0,
     weapons: "6× Type VIII phaser bank; 2× photon torpedo launcher", auxiliaryCraft: "4 shuttlecraft",
@@ -95,7 +95,7 @@ export const ADDED_SHIPS: ShipClass[] = [
   },
   {
     id: "centaur", name: "Centaur", faction: "Federation", era: "TNG", type: "Frigate", category: "frigate", combatRole: "combat-capable",
-    tags: [], availability: "Uncommon", status: "Second-line",
+    tags: [],
     ratings: { firepower: 3, defense: 3, speed: 5, agility: 4, sensors: 4, science: 4, endurance: 4, logistics: 3, presence: 3 },
     registryRange: [42000, 42999], serviceEntry: 2340, lengthM: 325, crew: 300, evacuation: 2000, maxWarp: 9.2,
     weapons: "6× Type VIII phaser array; 2× photon torpedo launcher (weapons pod)", auxiliaryCraft: "4 shuttlecraft",
@@ -106,7 +106,7 @@ export const ADDED_SHIPS: ShipClass[] = [
   },
   {
     id: "challenger", name: "Challenger", faction: "Federation", era: "TNG", type: "Light Cruiser", category: "light-cruiser", combatRole: "combat-capable",
-    tags: [], availability: "Uncommon", status: "Second-line",
+    tags: [],
     ratings: { firepower: 4, defense: 5, speed: 5, agility: 4, sensors: 6, science: 6, endurance: 5, logistics: 5, presence: 4 },
     registryRange: [57400, 57699], serviceEntry: 2362, lengthM: 450, crew: 450, evacuation: 4000, maxWarp: 9.4,
     weapons: "8× Type X phaser array; 2× photon torpedo launcher", auxiliaryCraft: "8 shuttlecraft",
@@ -117,7 +117,7 @@ export const ADDED_SHIPS: ShipClass[] = [
   },
   {
     id: "springfield", name: "Springfield", faction: "Federation", era: "TNG", type: "Patrol Cruiser", category: "light-cruiser", combatRole: "combat-capable",
-    tags: [], availability: "Uncommon", status: "Second-line",
+    tags: [],
     ratings: { firepower: 3, defense: 4, speed: 5, agility: 4, sensors: 5, science: 4, endurance: 6, logistics: 4, presence: 4 },
     registryRange: [57200, 57399], serviceEntry: 2360, lengthM: 405, crew: 350, evacuation: 3000, maxWarp: 9.3,
     weapons: "8× Type X phaser array; 3× photon torpedo launcher", auxiliaryCraft: "6 shuttlecraft",
@@ -130,7 +130,7 @@ export const ADDED_SHIPS: ShipClass[] = [
   // ── Beta canon (licensed games) ─────────────────────────
   {
     id: "achilles", name: "Achilles", faction: "Federation", era: "TNG", type: "Tactical Cruiser", category: "light-cruiser", combatRole: "warship",
-    tags: [], availability: "Ultra-rare", status: "Experimental",
+    tags: [],
     ratings: { firepower: 9, defense: 8, speed: 8, agility: 7, sensors: 4, science: 3, endurance: 4, logistics: 3, presence: 6 },
     registryRange: [22300, 22499], serviceEntry: 2375, lengthM: 350, crew: 220, evacuation: 800, maxWarp: 9.7,
     weapons: "Pulse phaser cannons; Type XII phaser arrays; quantum and photon torpedo launchers; ablative armor", auxiliaryCraft: "2 shuttlecraft",
@@ -158,7 +158,7 @@ export const ADDED_SHIPS: ShipClass[] = [
   // ── Speculative (ASDB) ─────────────────────────────────
   {
     id: "andromeda", name: "Andromeda", faction: "Federation", era: "TNG", type: "Light Explorer", category: "light-cruiser", combatRole: "combat-capable",
-    tags: [], availability: "Rare", status: "Second-line",
+    tags: [],
     ratings: { firepower: 4, defense: 5, speed: 7, agility: 6, sensors: 7, science: 7, endurance: 6, logistics: 3, presence: 4 },
     registryRange: [66000, 66999], serviceEntry: 2364, lengthM: 349, crew: 289, evacuation: 1500, maxWarp: 9.5,
     weapons: "6× Type X phaser array; 2× photon torpedo launcher", auxiliaryCraft: "4 shuttlecraft",
@@ -169,7 +169,7 @@ export const ADDED_SHIPS: ShipClass[] = [
   },
   {
     id: "deneva", name: "Deneva", faction: "Federation", era: "TNG", type: "Freighter", category: "transport", combatRole: "non-combat",
-    tags: ["transport", "planetfall"], availability: "Common", status: "Obsolescent",
+    tags: ["transport", "planetfall"],
     ratings: { firepower: 1, defense: 1, speed: 4, agility: 3, sensors: 1, science: 1, endurance: 5, logistics: 6, presence: 1 },
     registryRange: [6200, 7499], serviceEntry: 2306, lengthM: 100.4, crew: 20, evacuation: 300, maxWarp: 8.8, cruiseWarp: 7.6,
     weapons: "1× Type V phaser turret; 2× Type IV phaser (defensive)", auxiliaryCraft: "3 personnel shuttles or 1 cargo shuttle; ground vehicles",
@@ -180,7 +180,7 @@ export const ADDED_SHIPS: ShipClass[] = [
   },
   {
     id: "hokulea", name: "Hokule'a", faction: "Federation", era: "TNG", type: "Cruiser", category: "cruiser", combatRole: "combat-capable",
-    tags: [], availability: "Rare", status: "Obsolescent",
+    tags: [],
     ratings: { firepower: 4, defense: 5, speed: 4, agility: 3, sensors: 5, science: 5, endurance: 6, logistics: 6, presence: 6 },
     registryRange: [15000, 19999], serviceEntry: 2305, lengthM: 542, crew: 650, evacuation: 5000, maxWarp: 9.1,
     weapons: "10× Type VIII phaser bank; 3× photon torpedo launcher", auxiliaryCraft: "8 shuttlecraft",
@@ -191,7 +191,7 @@ export const ADDED_SHIPS: ShipClass[] = [
   },
   {
     id: "korolev", name: "Korolev", faction: "Federation", era: "TNG", type: "Heavy Cruiser", category: "cruiser", combatRole: "combat-capable",
-    tags: [], availability: "Rare", status: "Second-line",
+    tags: [],
     ratings: { firepower: 6, defense: 6, speed: 5, agility: 4, sensors: 6, science: 6, endurance: 6, logistics: 6, presence: 6 },
     registryRange: [58000, 58899], serviceEntry: 2345, lengthM: 417, crew: 550, evacuation: 4000, maxWarp: 9.1,
     weapons: "8× Type IX phaser array; 2× photon torpedo launcher", auxiliaryCraft: "6 shuttlecraft; 1 captain's yacht",
@@ -202,7 +202,7 @@ export const ADDED_SHIPS: ShipClass[] = [
   },
   {
     id: "mediterranean", name: "Mediterranean", faction: "Federation", era: "TNG", type: "Supply Ship", category: "transport", combatRole: "non-combat",
-    tags: ["transport", "supply"], availability: "Common", status: "Second-line",
+    tags: ["transport", "supply"],
     ratings: { firepower: 1, defense: 2, speed: 5, agility: 3, sensors: 2, science: 1, endurance: 5, logistics: 8, presence: 1 },
     registryRange: [43000, 44999], serviceEntry: 2340, lengthM: 190, crew: 30, evacuation: 400, maxWarp: 9.0,
     weapons: "Type VII phasers (defensive)", auxiliaryCraft: "Cargo shuttles",
@@ -213,7 +213,7 @@ export const ADDED_SHIPS: ShipClass[] = [
   },
   {
     id: "merced", name: "Merced", faction: "Federation", era: "TNG", type: "Frigate", category: "frigate", combatRole: "combat-capable",
-    tags: [], availability: "Rare", status: "Obsolescent",
+    tags: [],
     ratings: { firepower: 2, defense: 4, speed: 4, agility: 3, sensors: 4, science: 3, endurance: 5, logistics: 4, presence: 3 },
     registryRange: [36000, 37999], serviceEntry: 2312, lengthM: 336, crew: 250, evacuation: 1500, maxWarp: 8.8,
     weapons: "6× Type VIII phaser bank; 2× photon torpedo launcher (Cardassian War refit)", auxiliaryCraft: "4 shuttlecraft",
@@ -224,7 +224,7 @@ export const ADDED_SHIPS: ShipClass[] = [
   },
   {
     id: "renaissance", name: "Renaissance", faction: "Federation", era: "TNG", type: "Light Cruiser", category: "light-cruiser", combatRole: "combat-capable",
-    tags: [], availability: "Rare", status: "Obsolescent",
+    tags: [],
     ratings: { firepower: 4, defense: 4, speed: 4, agility: 4, sensors: 5, science: 5, endurance: 5, logistics: 4, presence: 4 },
     registryRange: [40000, 45999], serviceEntry: 2305, lengthM: 330, crew: 240, evacuation: 1500, maxWarp: 9.0,
     weapons: "Type VIII phaser strips (2360s refit); 2× photon torpedo launcher", auxiliaryCraft: "4 shuttlecraft; survival and recovery vehicles on refitted ships",
@@ -235,7 +235,7 @@ export const ADDED_SHIPS: ShipClass[] = [
   },
   {
     id: "sequoia", name: "Sequoia", faction: "Federation", era: "TNG", type: "Fast Cruiser", category: "light-cruiser", combatRole: "combat-capable",
-    tags: [], availability: "Uncommon", status: "Frontline",
+    tags: [],
     ratings: { firepower: 6, defense: 5, speed: 8, agility: 7, sensors: 5, science: 4, endurance: 5, logistics: 4, presence: 5 },
     registryRange: [68000, 68999], serviceEntry: 2367, lengthM: 358, crew: 220, evacuation: 1800, maxWarp: 9.7,
     weapons: "8× Type X phaser array; 3× photon torpedo launcher", auxiliaryCraft: "4 shuttlecraft",
@@ -246,7 +246,7 @@ export const ADDED_SHIPS: ShipClass[] = [
   },
   {
     id: "yorkshire", name: "Yorkshire", faction: "Federation", era: "TNG", type: "Transport", category: "transport", combatRole: "non-combat",
-    tags: ["transport"], availability: "Common", status: "Second-line",
+    tags: ["transport"],
     ratings: { firepower: 1, defense: 2, speed: 4, agility: 3, sensors: 2, science: 1, endurance: 5, logistics: 6, presence: 1 },
     registryRange: [38000, 40999], serviceEntry: 2330, lengthM: 182, crew: 70, evacuation: 1200, maxWarp: 9.0,
     weapons: "Basic defensive phasers", auxiliaryCraft: "4 personnel shuttles",

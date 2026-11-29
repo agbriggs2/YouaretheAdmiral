@@ -1,4 +1,5 @@
 import type { Scenario } from "../engine/scenarioTypes";
+import { ROSTER_2372 } from "../data/rosters";
 
 /**
  * Sector Alpha — adapted from "You're the Admiral!" (Star Trek Minutiae /
@@ -18,6 +19,7 @@ export const sectorAlpha: Scenario = {
     author: "Mark Nguyen",
   },
   era: "TNG",
+  shipRoster: ROSTER_2372,
   year: 2372,
   playerRole: {
     rank: "Rear Admiral",

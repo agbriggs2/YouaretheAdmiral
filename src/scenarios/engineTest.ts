@@ -1,4 +1,5 @@
 import type { Scenario } from "../engine/scenarioTypes";
+import { ROSTER_2380 } from "../data/rosters";
 import { sectorAlpha } from "./sectorAlpha";
 
 /**
@@ -13,6 +14,7 @@ export const engineTest: Scenario = {
   id: "engine-test",
   title: "Engine test",
   version: "0.1",
+  shipRoster: ROSTER_2380,
   year: 2379,
   cast: [{ name: "Ambassador Suuvek", role: "Vulcan mediator", introducedIn: "q2:t-courier" }],
   debrief: undefined,

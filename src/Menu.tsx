@@ -6,7 +6,7 @@ import { loadGame, saveLocal, saveRemote } from "./engine/storage";
 import { clearUndo, isDev } from "./engine/dev";
 import { campaignHtml } from "./engine/exportCampaign";
 import { saveFile } from "./engine/download";
-import { SHIPS_BY_ID } from "./data/ships";
+import { shipsByIdFor } from "./data/ships";
 
 type Status = { kind: "new" } | { kind: "progress"; where: string } | { kind: "complete" } | { kind: "loading" };
 
@@ -41,8 +41,9 @@ export function Menu({ onPlay }: { onPlay: (id: string) => void }) {
     const g = games[e.id];
     if (!e.scenario || !g) return;
     try {
-      const st = migrate(e.scenario, { ...newGame(e.scenario), ...g }, SHIPS_BY_ID);
-      const r = await saveFile(`${e.id}-campaign.html`, campaignHtml(e.scenario, st, SHIPS_BY_ID));
+      const byId = shipsByIdFor(e.scenario.shipRoster);
+      const st = migrate(e.scenario, { ...newGame(e.scenario), ...g }, byId);
+      const r = await saveFile(`${e.id}-campaign.html`, campaignHtml(e.scenario, st, byId));
       setNote((n) => ({ ...n, [e.id]: r === "saved" ? "Campaign record saved." : "Downloading the campaign record." }));
     } catch {
       setNote((n) => ({ ...n, [e.id]: "The file wasn't saved. Open the posting and use Copy as text instead." }));

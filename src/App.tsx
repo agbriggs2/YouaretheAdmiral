@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Scenario } from "./engine/scenarioTypes";
-import { SHIPS, SHIPS_BY_ID } from "./data/ships";
+import { catalogueFor, shipsByIdFor } from "./data/ships";
 import { SectorMap } from "./components/SectorMap";
 import { FleetRequest } from "./components/FleetRequest";
 import { StageView } from "./components/StageView";
@@ -21,7 +21,8 @@ const ORBIT_LABEL: Record<string, string> = { "planet-orbit": "In planetary orbi
 export default function App({ scenario: S, onExit }: { scenario: Scenario; onExit: () => void }) {
   const RULES = S.resources.fleet!;
   // What Starfleet can assign: Federation classes of this era already in service. Other powers' ships are for contacts.
-  const CATALOGUE = useMemo(() => SHIPS.filter((c) => c.faction === "Federation" && c.era === S.era && (c.serviceEntry ?? 0) <= S.year), [S]);
+  const CATALOGUE = useMemo(() => catalogueFor(S), [S]);
+  const SHIPS_BY_ID = useMemo(() => shipsByIdFor(S.shipRoster), [S]);
   /** A stage is playable once every prompt kind it uses is supported by the stage engine. */
   const playable = (i: number) => {
     const st = S.stages[i];

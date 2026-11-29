@@ -173,5 +173,20 @@ ok(hit.departed.some((d) => d.name === "Kestrel" && d.fate === "destroyed"), "th
   ok(!rules.categories.some((c) => c.id === "explorer" || c.id === "combat"), "no explorer/combat categories");
 }
 
+
+// ── Rosters: status and rarity per scenario ──
+{
+  const { catalogueFor } = await import("../src/data/ships");
+  const { sectorAlpha } = await import("../src/scenarios/sectorAlpha");
+  const { sectorOmicron } = await import("../src/scenarios/sectorOmicron");
+  const a = Object.fromEntries(catalogueFor(sectorAlpha).map((c) => [c.id, c]));
+  const o = Object.fromEntries(catalogueFor(sectorOmicron).map((c) => [c.id, c]));
+  ok(a.nebula.status === "Frontline" && a.nebula.availability === "Uncommon", "Alpha: Nebula frontline, uncommon");
+  ok(o.nebula.status === "Second-line" && o.nebula.availability === "Common", "Omicron: Nebula second-line, common");
+  ok(a.hokulea.availability === "Uncommon" && o.hokulea.availability === "Rare", "Hokule'a rarity differs by scenario");
+  ok(!a.prometheus && o.prometheus.status === "Frontline", "Prometheus absent in 2372, frontline in 2380");
+  ok(a.galaxy.ratings.firepower === o.galaxy.ratings.firepower, "ratings shared");
+}
+
 console.log(fails ? `\n${fails} FAILED` : "\nAll passed");
 process.exit(fails ? 1 : 0);

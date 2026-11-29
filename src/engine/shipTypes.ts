@@ -36,8 +36,9 @@ export interface ShipClass {
   category: string;              // request category: capital, cruiser, frigate, scout, science, transport
   combatRole: CombatRole;
   tags: string[];
+  /** Set by the scenario's roster (data/rosters.ts), not by the class. */
   availability: string;
-  /** Experimental: cutting-edge, beyond the best frontline ships. Then Frontline, Second-line, Obsolescent, Reserve. */
+  /** Set by the scenario's roster. Experimental: cutting-edge, beyond the best frontline ships. Then Frontline, Second-line, Obsolescent, Reserve. */
   status: string;
   ratings: Ratings;
   /** Range of NCC registry numbers this class is drawn from (roughly chronological; canon examples where they exist). */
@@ -59,6 +60,9 @@ export interface ShipClass {
   /** Where the design and figures come from, e.g. an ASDB page. */
   sources?: string[];
 }
+
+/** A class as stored: status and availability come from the scenario's roster (non-Federation classes may carry their own). */
+export type ShipClassData = Omit<ShipClass, "status" | "availability"> & Partial<Pick<ShipClass, "status" | "availability">>;
 
 /** Ultra-rare or experimental: a request for one is locked to a single ship. */
 export function isSingleOnly(c?: ShipClass): boolean {

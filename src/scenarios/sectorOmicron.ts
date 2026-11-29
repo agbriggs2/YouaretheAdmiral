@@ -1,4 +1,5 @@
 import type { Scenario } from "../engine/scenarioTypes";
+import { ROSTER_2380 } from "../data/rosters";
 
 /**
  * Sector Omicron — an original "You're the Admiral" scenario by Andrew Briggs, adapted for the
@@ -25,6 +26,7 @@ export const sectorOmicron: Scenario = {
   complexity: "medium",
   source: { name: "You're the Admiral — Sector Omicron (original scenario)", author: "Andrew Briggs" },
   era: "TNG",
+  shipRoster: ROSTER_2380,
   year: 2380,
   playerRole: {
     rank: "Rear Admiral",

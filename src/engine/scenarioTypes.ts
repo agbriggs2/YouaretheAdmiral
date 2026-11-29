@@ -20,6 +20,8 @@ export interface Scenario {
   source?: { name: string; url?: string; author?: string };
   era: BalanceEra;
   year: number;                  // in-universe year; limits which ship classes exist
+  /** Status and rarity of each class offered in this scenario (data/rosters.ts). Defaults to the 2372 roster. */
+  shipRoster?: Record<string, { status: string; availability: string }>;
   playerRole: { rank: string; title: string; briefing: string };
   setting: Setting;
   factions: Faction[];
