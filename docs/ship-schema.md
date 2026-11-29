@@ -38,7 +38,7 @@
 - **Review edits from the ship database sheet:** Prometheus is Experimental and Ultra-rare (so is the Achilles); Sovereign is Ultra-rare (still Frontline); Hokule'a is Obsolescent, with firepower 4 and defense 5; Andromeda is a light cruiser; Constellation is Rare; Renaissance is Uncommon.
 - **Balance pass from the sheet's Balance review tab (Nov 28):**
   - **Recategorised:** Challenger and Springfield are now light cruisers; Centaur is now a frigate.
-  - **Rarity:** Korolev, Intrepid, Andromeda, Renaissance and Merced are Rare (Challenger and Springfield stay Uncommon); Norway and Steamrunner are Common.
+  - **Rarity:** Korolev, Hokule'a, Intrepid, Andromeda, Renaissance and Merced are Rare (Challenger and Springfield stay Uncommon); Norway and Steamrunner are Common.
   - **Type:** Challenger is a Light Cruiser, Excelsior a Heavy Cruiser, Hokule'a a Cruiser, Centaur a Frigate.
   - **Ratings:** changed for Challenger, Springfield, Excelsior, Hokule'a, Intrepid, Achilles, Andromeda, Centaur, New Orleans and Merced.
 - **First non-Federation class:** the Ferengi D'Kora (for contacts only; Starfleet never assigns it).

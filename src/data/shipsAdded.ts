@@ -180,7 +180,7 @@ export const ADDED_SHIPS: ShipClass[] = [
   },
   {
     id: "hokulea", name: "Hokule'a", faction: "Federation", era: "TNG", type: "Cruiser", category: "cruiser", combatRole: "combat-capable",
-    tags: [], availability: "Uncommon", status: "Obsolescent",
+    tags: [], availability: "Rare", status: "Obsolescent",
     ratings: { firepower: 4, defense: 5, speed: 4, agility: 3, sensors: 5, science: 5, endurance: 6, logistics: 6, presence: 6 },
     registryRange: [15000, 19999], serviceEntry: 2305, lengthM: 542, crew: 650, evacuation: 5000, maxWarp: 9.1,
     weapons: "10× Type VIII phaser bank; 3× photon torpedo launcher", auxiliaryCraft: "8 shuttlecraft",
