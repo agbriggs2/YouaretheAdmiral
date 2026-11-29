@@ -35,6 +35,8 @@ export interface Scenario {
   cast?: CastEntry[];
   /** Who writes the end-of-sector review, and what to weigh. */
   debrief?: { from: string; gmNotes?: string };
+  /** Built question by question: the last stage here is not the end, so no end-of-posting review yet. */
+  incomplete?: boolean;
   /** Other powers' fleets the admiral can track: shown on the board and given to the GM while visible. */
   contacts?: Contact[];
 }
@@ -268,8 +270,8 @@ export type Prompt =
   | { id: string; kind: "choice"; text: string; options: { id: string; label: string }[]; flag?: string }
   /** Request specific reinforcements; the engine allocates them like the opening fleet. */
   | { id: string; kind: "reinforcement"; text: string; slots: ReinforcementSlot[]; arrivesInHours?: number }
-  /** Pick one ship from the player's current fleet. */
-  | { id: string; kind: "ship-choice"; text: string };
+  /** Pick one ship from the player's current fleet (combatOnly: warships and combat-capable ships only; notFlagship: not the flagship). */
+  | { id: string; kind: "ship-choice"; text: string; combatOnly?: boolean; notFlagship?: boolean };
 
 export interface ReinforcementSlot {
   id: string;

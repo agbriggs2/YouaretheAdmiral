@@ -14,7 +14,7 @@ import { ROSTER_2380 } from "../data/rosters";
  *   (52.7 h at warp 9, against 55 h available in Question Three).
  * The Federation border runs from x 11.0 at the northern edge to x 10.5 at the southern edge.
  *
- * Built question by question; this build holds Question One.
+ * Built question by question; this build holds Questions One and Two.
  */
 const DAY = 24;
 const T0 = 45 * DAY; // Question Three: the Hrattorian launch
@@ -22,7 +22,8 @@ const T0 = 45 * DAY; // Question Three: the Hrattorian launch
 export const sectorOmicron: Scenario = {
   id: "sector-omicron",
   title: "Sector Omicron",
-  version: "0.1",
+  version: "0.2",
+  incomplete: true,
   complexity: "medium",
   source: { name: "You're the Admiral — Sector Omicron (original scenario)", author: "Andrew Briggs" },
   era: "TNG",
@@ -247,12 +248,126 @@ export const sectorOmicron: Scenario = {
         ],
       },
     },
+    // ── Question Two ─────────────────────────────────────
+    // Days 8–21. The incidents that seed the crisis: Suuvek's courier, the settlers' fever,
+    // the attack on the expedition, the Torvethi in the nebula, and a Ferengi trader (no plot effect).
+    {
+      id: "q2",
+      atDay: 8,
+      title: "Question Two: First Weeks",
+      briefing:
+        "Day 8. The first wave of your ships reached the sector yesterday; the rest are still a fortnight out from Starbase 14. The Federation Council has sent a mediator to help turn the cease-fire between Hrattoria and Torven II into a lasting peace, and he arrives this morning.",
+      secrets: [
+        {
+          id: "nebula-purpose",
+          truth: "The three Royal Warrants in the Azul Nebula are pre-positioning, not raiding. Torvethi intelligence has learned of the Hrattorian expedition's find on Miriam's World and expects a Hrattorian move on the colony; the squadron is a reserve held within reach of it. Torveth will not admit this: if challenged, its officers call it a training cruise.",
+          coverStory: "Three Torvethi warships have entered the nebula, purpose unknown.",
+          introducedIn: "q2:q2-nebula",
+        },
+      ],
+      events: [
+        {
+          id: "q2-suuvek",
+          atHours: 0,
+          title: "The mediator",
+          from: "Ambassador Suuvek",
+          text: "Ambassador Suuvek, the Council's mediator, comes aboard the starbase with a small staff. \"Admiral. My task is to bring Hrattoria and Torven II to a lasting peace. I will need to travel between them often and without notice, and to receive their envoys in some privacy. I require a ship as courier and headquarters: the lightest combat vessel you can spare. A larger ship would be read as a threat by one side or the other, and I prefer not to begin with a misunderstanding.\"",
+          prompts: [
+            { id: "q2-courier", kind: "ship-choice", combatOnly: true, notFlagship: true, text: "Which ship do you assign to Ambassador Suuvek?" },
+            { id: "q2-redeploy", kind: "free-text", text: "Where do you recommend the ambassador station himself, and how do you deploy the rest of the ships you have?" },
+          ],
+          afterEffects: [
+            { type: "tag-ship", selector: { choice: "q2-courier" }, tag: "courier" },
+            { type: "set-command", selector: { tagged: "courier" }, commandedBy: "Ambassador Suuvek" },
+          ],
+          defaultOutcomeId: "suitable",
+          gmNotes: "Suuvek is Vulcan: courteous, precise, unhurried, and not deferential. He accepts the ship assigned. If it is not a light combat vessel (a frigate or a small light cruiser), he notes plainly, once, that a larger ship may be misread, and accepts it all the same. He takes the admiral's recommendation on where to be stationed as advice, not an order. From this reply on, the courier is under Suuvek's command, not the admiral's: say so in character, and say where he means to go first (Hrattoria or Torven II, or the starbase while he reads in). Only ships that have arrived (the first wave) can be deployed now; the second wave is still in transit.",
+          outcomes: [
+            { id: "suitable", label: "Suitable courier", criteria: "A light combat vessel, with sensible advice on where Suuvek should be based and a deployment that covers D'Noth's convoys and the cease-fire.", reactions: "Suuvek accepts with evident approval, in his fashion." },
+            { id: "heavy", label: "Heavier than asked", criteria: "A large ship (a cruiser or capital ship) given as courier, or a deployment that leaves obvious gaps.", reactions: "Suuvek accepts the ship and notes, once and without complaint, how it may be read." },
+          ],
+        },
+        {
+          id: "q2-settlers",
+          atHours: 72,
+          title: "The D'Noth on Miriam's World",
+          from: "Ambassador Velth Dorran of D'Noth",
+          text: "Ambassador Dorran has an urgent request on behalf of D'Noth's own people. About a thousand D'Noth live on Miriam's World as settlers outside the sect, tolerated but without any voice in its affairs. A fever is spreading among them. Their spokeswoman, Maret Venn, reached D'Noth on the settlers' emergency transmitter: the colony has no modern medicine, and the elders have forbidden any shuttle to land. \"Most of the settlers want help, Admiral. A few do not: a small group of converts who call themselves the Kindred say the fever is the will of the faith and want no outsiders on the ground. But they are a handful. The rest are D'Noth citizens, and they are asking us.\"",
+          prompts: [{ id: "q2-settlers-orders", kind: "free-text", short: true, text: "Which ship do you send, if any, and what do you do?" }],
+          defaultOutcomeId: "respectful",
+          gmNotes: "Elder Josiah Pell speaks for the colony, coldly but without hostility: he does not want shuttles or transporters on his world, and he says so. Respecting the elders means asking their leave and working within it (landing on foot from a distance, conventional craft, sending medicine down with a settler escort, treating the sick in orbit). The fever is treatable with ordinary Starfleet medicine; do not make it mysterious or link it to anything else. The Kindred appear only in passing: a few settlers who refuse treatment and stand apart. Do not explain who they are or why they hold that view. Only ships listed as present can be sent; if none can reach Miriam's World soon, say how long help will take.",
+          outcomes: [
+            { id: "respectful", label: "Respectful", criteria: "Helps the settlers while working through the elders: seeks permission, accepts their limits, uses conventional craft or treats patients in orbit.", effects: [{ type: "adjust-standing", factionId: "miriam", delta: 1 }, { type: "adjust-standing", factionId: "dnoth", delta: 1 }, { type: "set-flag", flag: "settlers", value: "respectful" }], reactions: "The settlers are treated; Elder Pell is surprised to have been asked and says so, grudgingly. Dorran is grateful." },
+            { id: "heavy-handed", label: "Heavy-handed", criteria: "Overrides the elders: beams in or lands shuttles against their prohibition.", effects: [{ type: "adjust-standing", factionId: "dnoth", delta: 1 }, { type: "adjust-standing", factionId: "miriam", delta: -1 }, { type: "set-flag", flag: "settlers", value: "heavy-handed" }, { type: "set-flag", flag: "kindred-grievance", value: true }], reactions: "The settlers are treated and D'Noth is grateful; Elder Pell protests the violation in measured, cold terms. The Kindred are seen watching the landing party, and say nothing." },
+            { id: "refused", label: "Refused", criteria: "Declines to help, or delays until the settlers must fend for themselves.", effects: [{ type: "adjust-standing", factionId: "dnoth", delta: -1 }, { type: "set-flag", flag: "settlers", value: "refused" }], reactions: "Dorran is dismayed and says D'Noth will remember it. The fever runs its course among the settlers with losses." },
+          ],
+        },
+        {
+          id: "q2-expedition",
+          atHours: 144,
+          title: "The expedition",
+          from: "Distress call, relayed by the starbase",
+          text: "A distress call on a Hrattorian frequency, from Miriam's World. A small Hrattorian archaeological expedition, surveying ancient ruins in the hills far from the colony's settlements, has been attacked by a group of armed zealots from the colony. Two of the eleven archaeologists are wounded and their shuttle is disabled; they have barricaded themselves inside the ruins. The expedition leader asks for help from anyone in range. Hrattoria has not yet responded.",
+          prompts: [{ id: "q2-expedition-orders", kind: "free-text", short: true, text: "Do you respond, with which ship, and what are your orders?" }],
+          defaultOutcomeId: "left",
+          gmNotes: "The zealots are a small band of the Kindred, armed with muskets and blades; they withdraw if Starfleet arrives in strength and do not fight a starship crew. The elders deny sanctioning the attack and are plainly shaken by it. Do not say what the expedition found or what the ruins are; the archaeologists are guarded about it and want their survey data saved along with themselves. If Starfleet does not respond, a Hrattorian Hrellis-class destroyer reaches them four days later. Only ships listed as present can respond.",
+          conditionalNotes: [{ conditions: [{ flag: "kindred-grievance", equals: true }], note: "The zealots were heard to cite the Federation's landing during the fever as proof that outsiders will not leave the colony alone." }],
+          outcomes: [
+            { id: "rescued", label: "Rescued by Starfleet", criteria: "A Starfleet ship recovers the archaeologists (and their data) without bloodshed on the colony.", effects: [{ type: "adjust-standing", factionId: "hrattoria", delta: 1 }, { type: "set-flag", flag: "expedition", value: "starfleet" }], reactions: "The expedition leader is effusive; Hrattoria sends formal thanks. The rescued archaeologists insist on bringing their survey data with them, and Starfleet carries it home to Hrattoria." },
+            { id: "left", label: "Left to Hrattoria", criteria: "Declines to intervene, or only monitors, leaving Hrattoria to recover its people.", effects: [{ type: "set-flag", flag: "expedition", value: "hrattoria" }], reactions: "A Hrattorian destroyer collects the survivors four days later. Hrattoria notes, without comment, that Starfleet did not come." },
+            { id: "mishandled", label: "Mishandled", criteria: "Bloodshed among the colonists, a bungled or abandoned rescue, or a response that leaves the expedition worse off.", effects: [{ type: "adjust-standing", factionId: "hrattoria", delta: -1 }, { type: "set-flag", flag: "expedition", value: "hrattoria" }], reactions: "Hrattoria protests; a Hrattorian destroyer recovers the survivors." },
+          ],
+        },
+        {
+          id: "q2-nebula",
+          atHours: 216,
+          title: "Ships in the nebula",
+          from: "Ambassador Suuvek",
+          text: "Sensors have tracked three Torvethi Royal Warrant-class warships entering the Azul Nebula, where nothing can follow them except by going in. Ambassador Suuvek signals you privately. \"Torven II has said nothing of this to me. I do not yet know their purpose. I would advise that Hrattoria not learn of it from us: the talks are at a delicate point, and the junta would read it in the worst light.\"",
+          prompts: [{ id: "q2-nebula-orders", kind: "free-text", short: true, text: "What do you do about the Torvethi ships, and what, if anything, do you tell Hrattoria?" }],
+          defaultOutcomeId: "ignored",
+          gmNotes: "Say where the sighting came from: if Suuvek's courier is within about 8 light-years of the nebula, its own sensors made it; otherwise the starbase's long-range sensors did. Do not reveal the nebula-purpose secret: Torveth calls it a training cruise if asked. A ship sent into the nebula can find and shadow the squadron, but learns nothing of its intentions. Suuvek can quietly press Torven II to recall it if the admiral asks.",
+          outcomes: [
+            { id: "tracked", label: "Tracked", criteria: "Sends a ship into the nebula to find and watch the squadron.", effects: [{ type: "set-flag", flag: "nebula", value: "tracked" }], reactions: "The ship finds the squadron holding station deep in the nebula, apparently waiting." },
+            { id: "withdrawn", label: "Pressed to withdraw", criteria: "Asks Torven II, quietly and through Suuvek or other private channels, to withdraw the squadron.", effects: [{ type: "adjust-standing", factionId: "torveth", delta: -1 }, { type: "set-flag", flag: "nebula", value: "withdrawn" }], reactions: "Torven II is stiffly displeased, but the squadron leaves the nebula and returns home." },
+            { id: "exposed", label: "Told the Hrattorians", criteria: "Informs Hrattoria of the Torvethi ships, against Suuvek's advice.", effects: [{ type: "adjust-standing", factionId: "hrattoria", delta: 1 }, { type: "adjust-standing", factionId: "torveth", delta: -2 }, { type: "set-flag", flag: "nebula", value: "exposed" }, { type: "set-flag", flag: "talks", value: "soured" }], reactions: "Hrattoria thanks the admiral and protests furiously to Torven II; Torven II feels betrayed, and the talks sour. Suuvek says only that it will make his work harder." },
+            { id: "ignored", label: "Ignored", criteria: "Takes no action and tells no one.", effects: [{ type: "set-flag", flag: "nebula", value: "unknown" }], reactions: "The squadron stays out of sight; nobody knows what it is doing." },
+          ],
+        },
+        {
+          id: "q2-ferengi",
+          atHours: 264,
+          title: "A Ferengi trader",
+          from: "DaiMon Pelk, Ferengi marauder Kevrat",
+          text: "A Ferengi D'Kora-class marauder, the Kevrat, has made orbit at D'Noth after a trading run to Hrattoria. Her DaiMon, Pelk, hails you directly, all teeth and goodwill. He is having \"a small difficulty\" with D'Noth customs over a cargo of Hrattorian ceramics, and would be grateful for a word in the right ear, a berth at your starbase, or simply \"the Federation's friendship, which a humble trader values above latinum. Well. Nearly above.\"",
+          prompts: [{ id: "q2-ferengi-orders", kind: "free-text", short: true, text: "How do you deal with DaiMon Pelk?" }],
+          defaultOutcomeId: "brushed",
+          gmNotes: "Low stakes: nothing in the plot depends on this scene, and no standing changes. Pelk is a Ferengi trader, not a villain: greedy, cheerful, persistent. The Federation has no money to offer; a good bargain gives him something of value to a trader (a favour, a contact, a small concession, information of his own) on fair terms. Only on a good bargain does Pelk, pleased, share what he picked up on Hrattoria: the junta has been requisitioning civilian transports, and its archaeologists are boasting in the dockside bars about 'Hrattorian ruins' on Miriam's World. He says no more than that, and does not know what it means. On any other outcome he says nothing useful.",
+          outcomes: [
+            { id: "bargain", label: "A good bargain", criteria: "Deals fairly with Pelk and gives him something a trader values, without breaking Federation law or D'Noth's.", effects: [{ type: "set-flag", flag: "ferengi-tip", value: true }], reactions: "Pelk is delighted, and passes on, as a sweetener, what he heard on Hrattoria." },
+            { id: "brushed", label: "Brushed off", criteria: "Polite but gives him nothing of interest, or refers him to the proper channels.", reactions: "Pelk sighs, does a little trade, and leaves for his next port without saying anything useful." },
+            { id: "heavy", label: "Heavy-handed", criteria: "Threatens, lectures or obstructs him.", reactions: "Pelk takes offence, finishes his business in a hurry and leaves early. Nothing else follows." },
+          ],
+        },
+      ],
+    },
   ],
-  cast: [],
+  cast: [
+    { name: "Ambassador Suuvek", role: "Federation Council mediator (Vulcan)", introducedIn: "q2:q2-suuvek" },
+    { name: "Ambassador Velth Dorran", role: "D'Noth's ambassador to the sector command", introducedIn: "q2:q2-settlers" },
+    { name: "Maret Venn", role: "Spokeswoman for the D'Noth settlers on Miriam's World", introducedIn: "q2:q2-settlers" },
+    { name: "Elder Josiah Pell", role: "Elder of Miriam's World", introducedIn: "q2:q2-settlers" },
+    { name: "DaiMon Pelk", role: "Ferengi trader, marauder Kevrat", introducedIn: "q2:q2-ferengi" },
+  ],
+  contacts: [
+    { id: "kevrat", name: "Ferengi marauder", description: "trading at D'Noth", ships: [{ classId: "dkora", name: "Kevrat" }], legs: [{ from: "hrattoria", to: "dnoth", departAt: 19 * DAY - 40, arriveAt: 19 * DAY }], visibleFrom: 19 * DAY - 40, visibleUntil: 23 * DAY },
+  ],
   gm: {
     tone: "Professional Starfleet voice. Each reply comes from a named role (Starfleet Command, an ambassador, a captain, a planetary official) and stays in character. Concise: a few short paragraphs.",
     improvisation: "You may invent flavor: names of minor officers and officials, dialogue, the texture of a report. You may not invent plot facts: no new threats, culprits, ship losses or revelations beyond what the scenario states.",
     notes: [
+      { text: "The Kindred (for your guidance only; never state or hint at this): they are D'Noth who opposed their world joining the Federation and left for Miriam's World to live outside it, converting to the sect there, and they are more zealous than the sect itself. To them, Starfleet arriving in force is the Federation following them, and any Federation intervention on or around Miriam's World violates the sect's sovereignty, whatever its outcome. The elders do not sanction them. This colours only how the Kindred, and those who speak of them, act and sound: cold, unbending, quick to call Starfleet an intruder. No character explains their reasons, and nobody learns them.", fromStage: "q2" },
+      { text: "Ambassador Suuvek commands his courier, not the admiral. He moves it on his own judgement and tells the admiral where he is going; he complies with reasonable requests from the admiral and says so in character, but they are requests, not orders.", fromStage: "q2" },
       "This scenario branches: later scenes depend on the admiral's choices and on which ships are actually where. Keep strictly to the ships, positions and times the game gives you.",
     ],
   },

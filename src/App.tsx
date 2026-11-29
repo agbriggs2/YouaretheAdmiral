@@ -369,11 +369,11 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
                 byId={SHIPS_BY_ID}
                 setState={setState}
                 onContinue={advance}
-                nextLabel={S.stages[state.stageIndex + 1] ? `Continue to ${S.stages[state.stageIndex + 1].title.split(":")[0]}` : "Scenario complete"}
+                nextLabel={S.stages[state.stageIndex + 1] ? `Continue to ${S.stages[state.stageIndex + 1].title.split(":")[0]}` : S.incomplete ? "Continue" : "Scenario complete"}
                 nextReady={playable(state.stageIndex + 1)}
                 rules={RULES}
                 catalogue={CATALOGUE}
-                isLast={state.stageIndex === S.stages.length - 1}
+                isLast={!S.incomplete && state.stageIndex === S.stages.length - 1}
                 dev={dev}
               />
               {reply && (

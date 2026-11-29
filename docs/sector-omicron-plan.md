@@ -1,4 +1,4 @@
-# Sector Omicron: scene plan (draft 3)
+# Sector Omicron: scene plan (draft 3; Questions One and Two built)
 
 For critique before building. It is Andrew's scenario with the four agreed changes:
 
@@ -187,7 +187,13 @@ From here on, **the GM controls Suuvek's ship**. It moves on his own judgement a
 
 **Wave check.** Any Q2 scene that needs a ship still in the second wave can't use it, and the GM is told which ships are in transit. That is how the wave order bites.
 
-**Q2 review**, by Carvalho or Suuvek.
+**Built (v0.2).** Each scene is answered by its own speaker; there is no separate Q2 review. Notes from the build:
+
+- Suuvek's courier is chosen from combat vessels that have arrived, not the flagship.
+- The Kindred's motive is a GM note from Q2 on, not a secret: the engine shows the GM only a secret's cover story until it's revealed, and this one is never revealed.
+- The expedition text was written for the build (the original wording wasn't to hand): eleven archaeologists at ruins in the hills, two wounded, shuttle disabled; a Kindred band with muskets and blades.
+- The nebula sighting comes from Suuvek's courier if it is within about 8 ly, otherwise from the starbase; the GM says which.
+- Second-wave ships can't be chosen or sent until they arrive on day 21.
 
 ### Question Three: The fleets move (T0 = day 45)
 

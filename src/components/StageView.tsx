@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FleetRules, Prompt, Scenario, Stage } from "../engine/scenarioTypes";
 import type { ShipClass } from "../engine/shipTypes";
-import { isSingleOnly } from "../engine/shipTypes";
+import { isCombatVessel, isSingleOnly } from "../engine/shipTypes";
 import type { GameState, Transmission } from "../engine/state";
 import type { RequestLine } from "../engine/state";
 import { classesIn, advanceClock, activeFactions, moveShips, allocateFleet, applyEffects, checkAssignments, conditionsMet, crewShips, grantChance, makeAvailable, makeUnavailable, readLines, standingChanges, standingLabel, uid } from "../engine/state";
@@ -329,7 +329,7 @@ export function StageView({ scenario, stage, state, byId, setState, onContinue, 
                   <ReinforcementForm p={p} state={state} rules={rules} catalogue={catalogue} locked={done || busy === u.key} setState={setState} />
                 ) : p.kind === "ship-choice" ? (
                   <div className="orbit" role="radiogroup">
-                    {state.fleet.filter((f) => !f.hostileControl && !f.unavailable && !(f.route?.fromOutside && f.route.arriveAt > (state.clock ?? 0))).map((f) => (
+                    {state.fleet.filter((f) => !f.hostileControl && !f.unavailable && !(f.route?.fromOutside && f.route.arriveAt > (state.clock ?? 0)) && (!p.combatOnly || isCombatVessel(byId[f.classId])) && (!p.notFlagship || state.answers["q1-flagship"] !== f.uid)).map((f) => (
                       <label key={f.uid} className={`radio${state.answers[p.id] === f.name ? " on" : ""}`}>
                         <input type="radio" name={p.id} disabled={done} checked={state.answers[p.id] === f.name} onChange={() => setState((s) => ({ ...s, answers: { ...s.answers, [p.id]: f.name } }))} />
                         {f.name} <span className="muted">· {byId[f.classId]?.name}</span>
