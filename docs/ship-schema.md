@@ -1,4 +1,12 @@
-# Ship Class Schema — v0.7
+# Ship Class Schema — v0.8
+
+## Changes from v0.7
+- **Status and rarity are set per scenario, not per class.** A class keeps its identity, category, combat role, tags, ratings and specs everywhere; its status and availability come from the scenario's roster (`src/data/rosters.ts`, `Scenario.shipRoster`).
+  - **ROSTER_2372** (late Dominion War, Sector Alpha): the values Sector Alpha was played with.
+  - **ROSTER_2380** (post-Nemesis, Sector Omicron): a draft built from the November balance pass, with seven years of post-war service shifting status and rarity. Under review in the sheet's Balance review tab.
+  - A scenario offers only the classes in its roster (and in service by its year). Non-Federation classes such as the D'Kora keep their own status and rarity.
+  - Derived terms follow the roster: in 2380 the Nebula is Second-line, so it is no longer a heavy modern ship there, while the Prometheus and Achilles are Frontline and no longer locked to one per request.
+- **The balance era stays TNG for both.** A post-Nemesis era may come later; for now the roster carries the difference.
 
 ## Changes from v0.6
 - **Combat roles recast.** `combatRole` is now `warship | combat-capable | non-combat`:
