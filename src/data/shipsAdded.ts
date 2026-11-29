@@ -106,7 +106,7 @@ export const ADDED_SHIPS: ShipClass[] = [
   },
   {
     id: "challenger", name: "Challenger", faction: "Federation", era: "TNG", type: "Light Cruiser", category: "light-cruiser", combatRole: "combat-capable",
-    tags: [], availability: "Rare", status: "Second-line",
+    tags: [], availability: "Uncommon", status: "Second-line",
     ratings: { firepower: 4, defense: 5, speed: 5, agility: 4, sensors: 6, science: 6, endurance: 5, logistics: 5, presence: 4 },
     registryRange: [57400, 57699], serviceEntry: 2362, lengthM: 450, crew: 450, evacuation: 4000, maxWarp: 9.4,
     weapons: "8× Type X phaser array; 2× photon torpedo launcher", auxiliaryCraft: "8 shuttlecraft",
@@ -117,7 +117,7 @@ export const ADDED_SHIPS: ShipClass[] = [
   },
   {
     id: "springfield", name: "Springfield", faction: "Federation", era: "TNG", type: "Patrol Cruiser", category: "light-cruiser", combatRole: "combat-capable",
-    tags: [], availability: "Rare", status: "Second-line",
+    tags: [], availability: "Uncommon", status: "Second-line",
     ratings: { firepower: 3, defense: 4, speed: 5, agility: 4, sensors: 5, science: 4, endurance: 6, logistics: 4, presence: 4 },
     registryRange: [57200, 57399], serviceEntry: 2360, lengthM: 405, crew: 350, evacuation: 3000, maxWarp: 9.3,
     weapons: "8× Type X phaser array; 3× photon torpedo launcher", auxiliaryCraft: "6 shuttlecraft",
