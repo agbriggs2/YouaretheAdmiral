@@ -36,6 +36,12 @@
   | Common | 80% | ×0.85 |
   | Ubiquitous | 95% | ×1 |
 - **Review edits from the ship database sheet:** Prometheus is Experimental and Ultra-rare (so is the Achilles); Sovereign is Ultra-rare (still Frontline); Hokule'a is Obsolescent, with firepower 4 and defense 5; Andromeda is a light cruiser; Constellation is Rare; Renaissance is Uncommon.
+- **Balance pass from the sheet's Balance review tab (Nov 28):**
+  - **Recategorised:** Challenger and Springfield are now light cruisers; Centaur is now a frigate.
+  - **Rarity:** Challenger, Korolev, Springfield, Intrepid, Andromeda, Renaissance and Merced are Rare; Norway and Steamrunner are Common.
+  - **Type:** Challenger is a Light Cruiser, Excelsior a Heavy Cruiser, Hokule'a a Cruiser, Centaur a Frigate.
+  - **Ratings:** changed for Challenger, Springfield, Excelsior, Hokule'a, Intrepid, Achilles, Andromeda, Centaur, New Orleans and Merced.
+- **First non-Federation class:** the Ferengi D'Kora (for contacts only; Starfleet never assigns it).
 - **`maxWarp` is the top speed a ship can hold for a journey,** not its rated burst maximum: Intrepid 9.8 (rated 9.975); Sovereign 9.8.
 - **Scenario year.** Classes whose `serviceEntry` falls after a scenario's year are never offered (for example, Prometheus, 2374, is excluded from Sector Alpha, 2372).
 
