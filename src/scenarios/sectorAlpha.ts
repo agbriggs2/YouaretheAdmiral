@@ -133,7 +133,6 @@ export const sectorAlpha: Scenario = {
         { id: "cruiser", label: "Cruiser", description: "Large multi-role ships: light explorers, cruisers, heavy cruisers." },
         { id: "light-cruiser", label: "Light cruiser", description: "Medium-sized ships between cruisers and frigates." },
         { id: "frigate", label: "Frigate", description: "Smaller combat ships for patrol and escort." },
-        { id: "scout", label: "Scout", description: "Long-range reconnaissance and survey." },
         { id: "science", label: "Science vessel", description: "Dedicated research and survey ships.", nonCombat: true },
         { id: "transport", label: "Transport", description: "Personnel, cargo and evacuation.", nonCombat: true },
       ],

@@ -41,7 +41,7 @@ const SHEET_SHIPS: ShipClassData[] = [
   {
     id: "akira", name: "Akira", faction: "Federation", era: "TNG", type: "Heavy Cruiser", category: "cruiser", combatRole: "warship",
     tags: [],
-    ratings: { firepower: 7, defense: 7, speed: 9, agility: 6, sensors: 7, science: 5, endurance: 6, logistics: 6, presence: 7 },
+    ratings: { firepower: 8, defense: 8, speed: 9, agility: 6, sensors: 6, science: 5, endurance: 5, logistics: 6, presence: 7 },
     registryRange: [62000, 63999], serviceEntry: 2368, lengthM: 464.43, crew: 500, evacuation: 4500, maxWarp: 9.8,
     weapons: "3× Type X phaser array; 4× burst-fire photon torpedo launcher (fore, aft)", auxiliaryCraft: "12 shuttlecraft",
     summary: "A heavily armed cruiser with a catamaran-style hull, prominent at the Battle of Sector 001 and throughout the Dominion War.",
@@ -72,9 +72,9 @@ const SHEET_SHIPS: ShipClassData[] = [
     reputation: "A capable but unremarkable Starfleet presence.", sourceTier: "beta",
   },
   {
-    id: "cheyenne", name: "Cheyenne", faction: "Federation", era: "TNG", type: "Scout Cruiser", category: "scout", combatRole: "combat-capable",
+    id: "cheyenne", name: "Cheyenne", faction: "Federation", era: "TNG", type: "Scout Cruiser", category: "cruiser", combatRole: "combat-capable",
     tags: ["scout"],
-    ratings: { firepower: 2, defense: 4, speed: 6, agility: 5, sensors: 7, science: 7, endurance: 8, logistics: 3, presence: 3 },
+    ratings: { firepower: 2, defense: 5, speed: 7, agility: 6, sensors: 8, science: 5, endurance: 8, logistics: 2, presence: 3 },
     registryRange: [69000, 71999], serviceEntry: 2345, lengthM: 394, crew: 245, evacuation: 2000, maxWarp: 9.4,
     weapons: "2× Type VIII phaser array; 1× burst-fire photon torpedo launcher (fore)", auxiliaryCraft: "4 shuttlecraft",
     summary: "A four-nacelle Starfleet design seen only as wreckage at Wolf 359 (the USS Ahwahnee).",

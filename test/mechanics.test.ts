@@ -182,9 +182,11 @@ ok(hit.departed.some((d) => d.name === "Kestrel" && d.fate === "destroyed"), "th
   const a = Object.fromEntries(catalogueFor(sectorAlpha).map((c) => [c.id, c]));
   const o = Object.fromEntries(catalogueFor(sectorOmicron).map((c) => [c.id, c]));
   ok(a.nebula.status === "Frontline" && a.nebula.availability === "Uncommon", "Alpha: Nebula frontline, uncommon");
-  ok(o.nebula.status === "Second-line" && o.nebula.availability === "Common", "Omicron: Nebula second-line, common");
+  ok(o.nebula.status === "Frontline" && o.nebula.availability === "Common", "Omicron: Nebula frontline, common");
   ok(a.hokulea.availability === "Uncommon" && o.hokulea.availability === "Rare", "Hokule'a rarity differs by scenario");
-  ok(!a.prometheus && o.prometheus.status === "Frontline", "Prometheus absent in 2372, frontline in 2380");
+  ok(!a.prometheus && o.prometheus.status === "Experimental", "Prometheus absent in 2372, offered in 2380");
+  ok(a.nova.availability === "Rare" && o.nova.availability === "Common", "Nova rarity by scenario");
+  ok(a.cheyenne.category === "cruiser" && !catalogueFor(sectorAlpha).some((c) => c.category === "scout"), "no scout category left");
   ok(a.galaxy.ratings.firepower === o.galaxy.ratings.firepower, "ratings shared");
 }
 

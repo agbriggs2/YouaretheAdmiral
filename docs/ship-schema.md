@@ -3,9 +3,11 @@
 ## Changes from v0.7
 - **Status and rarity are set per scenario, not per class.** A class keeps its identity, category, combat role, tags, ratings and specs everywhere; its status and availability come from the scenario's roster (`src/data/rosters.ts`, `Scenario.shipRoster`).
   - **ROSTER_2372** (late Dominion War, Sector Alpha): the values Sector Alpha was played with.
-  - **ROSTER_2380** (post-Nemesis, Sector Omicron): a draft built from the November balance pass, with seven years of post-war service shifting status and rarity. Under review in the sheet's Balance review tab.
+  - **ROSTER_2380** (post-Nemesis, Sector Omicron): set by Andrew in the sheet's Balance review tab (Nov 29).
   - A scenario offers only the classes in its roster (and in service by its year). Non-Federation classes such as the D'Kora keep their own status and rarity.
-  - Derived terms follow the roster: in 2380 the Nebula is Second-line, so it is no longer a heavy modern ship there, while the Prometheus and Achilles are Frontline and no longer locked to one per request.
+  - Derived terms follow the roster: for example, Ultra-rare classes (in 2380: Sovereign, Prometheus, Achilles, Constellation, Merced) are locked to one per request.
+- **The scout category is gone.** The Cheyenne is a cruiser (type still Scout Cruiser); both scenarios drop the Scout request group.
+- **Sheet sync (Nov 29):** the Challenger is a cruiser again; Challenger, Akira and Cheyenne ratings revised; the Nova is Rare in 2372.
 - **The balance era stays TNG for both.** A post-Nemesis era may come later; for now the roster carries the difference.
 
 ## Changes from v0.6
@@ -186,10 +188,9 @@ interface EraProfile {
 | Category | Warship | Combat-capable | Non-combat |
 |---|---|---|---|
 | capital | Sovereign | Galaxy, Ambassador | |
-| cruiser | Akira, Prometheus | Nebula, Korolev, Excelsior, Hokule'a | |
-| light-cruiser | Achilles | Intrepid, Andromeda, Norway, Sequoia, Steamrunner, Challenger, Springfield, Renaissance, Constellation | |
+| cruiser | Akira, Prometheus | Nebula, Challenger, Korolev, Excelsior, Cheyenne, Hokule'a | |
+| light-cruiser | Achilles | Intrepid, Andromeda, Norway, Sequoia, Steamrunner, Springfield, Renaissance, Constellation | |
 | frigate | Defiant | New Orleans, Saber, Centaur, Merced, Miranda | |
-| scout | | Cheyenne | |
 | science | | | Oberth, Nova |
 | transport | | | Istanbul, Sydney, Olympic, Deneva, Mediterranean, Yorkshire |
 

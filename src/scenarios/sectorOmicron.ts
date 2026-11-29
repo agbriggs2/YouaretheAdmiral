@@ -162,7 +162,6 @@ export const sectorOmicron: Scenario = {
         { id: "cruiser", label: "Cruiser", description: "Large multi-role ships: light explorers, cruisers, heavy cruisers." },
         { id: "light-cruiser", label: "Light cruiser", description: "Medium-sized ships between cruisers and frigates." },
         { id: "frigate", label: "Frigate", description: "Smaller ships for patrol and escort." },
-        { id: "scout", label: "Scout", description: "Long-range reconnaissance and survey." },
         { id: "science", label: "Science vessel", description: "Dedicated research and survey ships. Explain its presence and use in its mission.", nonCombat: true },
         { id: "transport", label: "Transport", description: "Personnel, cargo, medical and evacuation ships. Explain its presence and use in its mission.", nonCombat: true },
       ],

@@ -105,9 +105,9 @@ export const ADDED_SHIPS: ShipClassData[] = [
     reputation: "A second-line workhorse.", sourceTier: "beta",
   },
   {
-    id: "challenger", name: "Challenger", faction: "Federation", era: "TNG", type: "Light Cruiser", category: "light-cruiser", combatRole: "combat-capable",
+    id: "challenger", name: "Challenger", faction: "Federation", era: "TNG", type: "Cruiser", category: "cruiser", combatRole: "combat-capable",
     tags: [],
-    ratings: { firepower: 4, defense: 5, speed: 5, agility: 4, sensors: 6, science: 6, endurance: 5, logistics: 5, presence: 4 },
+    ratings: { firepower: 5, defense: 6, speed: 5, agility: 6, sensors: 6, science: 7, endurance: 5, logistics: 5, presence: 5 },
     registryRange: [57400, 57699], serviceEntry: 2362, lengthM: 450, crew: 450, evacuation: 4000, maxWarp: 9.4,
     weapons: "8× Type X phaser array; 2× photon torpedo launcher", auxiliaryCraft: "8 shuttlecraft",
     summary: "A cruiser of the 2360s built from Galaxy- and Nebula-class components. The USS Buran was lost at Wolf 359.",
