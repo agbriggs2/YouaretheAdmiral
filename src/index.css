@@ -410,3 +410,29 @@ th { color: var(--lc-tan); font-family: var(--lc-font); text-transform: uppercas
 .confirm-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; padding: 10px 14px; border-left: 8px solid var(--lc-red); background: #160b0b; border-radius: 0 18px 18px 0; }
 .confirm-row span { flex: 1 1 260px; }
 .menu .foot { padding-inline: max(5vw, 16px); }
+
+/* Ship board: clickable rows and the detailed view */
+.board li.clickable { cursor: pointer; border-radius: 6px; }
+.board li.clickable:hover { background: var(--surface); }
+.board li.clickable:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.modal-scrim { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.6); display: grid; place-items: center; padding: 16px; }
+.modal { width: min(680px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 20px 24px; }
+.modal-head { display: flex; justify-content: space-between; align-items: start; gap: 16px; margin-bottom: 12px; }
+.modal-head h2 { font-size: 30px; }
+.modal-sub { margin: 4px 0 0; }
+.modal h3.sub { margin: 18px 0 8px; }
+.detail-rows { margin: 0; display: grid; gap: 4px; }
+.detail-rows > div { display: grid; grid-template-columns: 11em 1fr; gap: 12px; padding: 3px 0; border-bottom: 1px solid var(--line); }
+.detail-rows dt { color: var(--ink-soft); font-size: 0.9rem; }
+.detail-rows dd { margin: 0; }
+.record { margin: 0; padding-left: 18px; font-size: 0.92rem; }
+.sd-ratings { display: grid; gap: 4px; margin: 14px 0; }
+.sd-rating { display: grid; grid-template-columns: 6.5em 1fr 2em; gap: 10px; align-items: center; font-size: 0.9rem; }
+.sd-bar { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+.sd-bar i { height: 10px; border-radius: 2px; background: var(--line); }
+.sd-bar i.on { background: var(--teal); }
+.sd-val { text-align: right; font-variant-numeric: tabular-nums; }
+.sw { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.sw h4 { margin: 0 0 4px; font-size: 0.95rem; }
+.sw ul { margin: 0; padding-left: 18px; font-size: 0.92rem; }
+@media (max-width: 560px) { .detail-rows > div { grid-template-columns: 1fr; gap: 0; } .sw { grid-template-columns: 1fr; } }

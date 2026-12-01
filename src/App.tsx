@@ -5,6 +5,7 @@ import { SectorMap } from "./components/SectorMap";
 import { FleetRequest } from "./components/FleetRequest";
 import { StageView } from "./components/StageView";
 import { AssignedFleet } from "./components/AssignedFleet";
+import { ShipDetail, type DetailRow } from "./components/ShipDetail";
 import type { GameState, Transmission } from "./engine/state";
 import { activeFactions, advanceClock, allocateFleet, applyEffects, arriveAll, boardShips, whereText, castSeen, checkAssignments, checkRequest, crewShips, migrate, newGame, postureTriggered, standingLabel } from "./engine/state";
 import { isDev, toggleDev } from "./engine/dev";
@@ -39,6 +40,7 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
   const [mapFocus, setMapFocus] = useState("");
   const replyRef = useRef<HTMLDivElement>(null);
   const [dev, setDev] = useState(isDev);
+  const [detail, setDetail] = useState<{ kind: "ship"; uid: string } | { kind: "contact"; id: string } | null>(null);
   const [boardOpen, setBoardOpen] = useState(() => { try { return localStorage.getItem("yata-board") !== "closed"; } catch { return true; } });
   const toggleBoard = () => setBoardOpen((o) => { try { localStorage.setItem("yata-board", o ? "closed" : "open"); } catch { /* unavailable */ } return !o; });
   const [exportNote, setExportNote] = useState("");
@@ -177,6 +179,56 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
     setConfirmReset(false);
     window.scrollTo({ top: 0 });
   };
+
+  // The ship board's detailed view of one ship or tracked contact.
+  const stageName = (key: string) => S.stages.find((st) => key === st.id || key.startsWith(`${st.id}-`) || key.startsWith(`${st.id}:`))?.title.split(":")[0] ?? "";
+  let detailView: React.ReactNode = null;
+  if (detail?.kind === "ship") {
+    const f = state.fleet.find((x) => x.uid === detail.uid) ?? state.departed.find((x) => x.uid === detail.uid);
+    const lost = state.departed.find((x) => x.uid === detail.uid);
+    if (f) {
+      const cls = SHIPS_BY_ID[f.classId];
+      const rows: DetailRow[] = [
+        { label: "Captain", value: f.captain ?? "Unassigned" },
+        ...(lost ? [{ label: lost.fate === "destroyed" ? "Lost" : "Left the sector", value: lost.reason }] : [
+          { label: f.unavailable ? "Unavailable" : "Position", value: f.unavailable ? `${f.unavailable.reason}${whereText(S, state, f).replace(/^Unavailable · ?/, "") ? ` (${whereText(S, state, f).replace(/^Unavailable · ?/, "")})` : ""}` : whereText(S, state, f) },
+          ...(f.task && !f.unavailable ? [{ label: "Current task", value: f.task }] : []),
+          ...(f.commandedBy ? [{ label: f.hostileControl ? "Seized by" : "Under the command of", value: f.commandedBy }] : []),
+          ...(f.condition === "damaged" ? [{ label: "Condition", value: "Damaged" }] : []),
+        ]),
+        ...(f.assignment ? [{ label: "Assignment", value: f.assignment }] : []),
+        ...(f.mission ? [{ label: "Requested for", value: f.mission }] : []),
+        { label: "Joined", value: `${stageName(f.addedIn)}${f.requested ? ` · requested as ${f.requested}${f.substituted ? ", substituted" : ""}` : ""}` },
+      ];
+      const record = state.log.filter((l) => l.text.includes(f.name)).map((l) => `${stageName(l.stageId)}: ${l.text.replace(`${f.name} (${cls?.name} class): `, "")}`);
+      detailView = (
+        <ShipDetail
+          title={f.name}
+          subtitle={[f.registry, cls && `${cls.name}-class ${cls.type.toLowerCase()}`].filter(Boolean).join(" · ")}
+          tags={<>{state.answers["q1-flagship"] === f.uid && !lost && <span className="tag cmd">Flagship</span>}{lost?.fate === "destroyed" && <span className="tag lost">Destroyed</span>}{!lost && f.unavailable && <span className="tag off">Unavailable</span>}</>}
+          rows={rows} record={record} cls={cls} showStatus onClose={() => setDetail(null)}
+        />
+      );
+    }
+  } else if (detail?.kind === "contact") {
+    const c = contactsNow(S, state, SHIPS_BY_ID).find((x) => x.contact.id === detail.id);
+    if (c) {
+      const ships = c.contact.ships ?? [];
+      const first = ships[0] && SHIPS_BY_ID[ships[0].classId];
+      const rows: DetailRow[] = [
+        { label: "Status", value: c.status },
+        { label: "Report", value: c.contact.description },
+        ...ships.map((sh, i) => { const k = SHIPS_BY_ID[sh.classId]; return { label: i === 0 ? (ships.length > 1 ? "Ships" : "Ship") : "", value: `${sh.count && sh.count > 1 ? `${sh.count}× ` : ""}${sh.name ? `${sh.name}, ` : ""}${k ? `${k.name}-class ${k.type.toLowerCase()}` : sh.classId}${k ? ` (${k.faction})` : ""}` }; }),
+      ];
+      detailView = (
+        <ShipDetail
+          title={ships.length === 1 && ships[0].name ? ships[0].name : c.contact.name}
+          subtitle={ships.length === 1 && ships[0].name ? c.contact.name : undefined}
+          rows={rows} cls={first} onClose={() => setDetail(null)}
+        />
+      );
+    }
+  }
 
   return (
     <div className="app">
@@ -406,7 +458,7 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
               {!boardOpen ? null : state.fleet.length === 0 ? <p className="empty">{state.fleetRequest.lines.length ? `${state.fleetRequest.lines.reduce((n, l) => n + l.count, 0)} ships requested. Awaiting assignment.` : "No ships assigned."}</p> : (
                 <ul className="board">
                   {boardShips(state, SHIPS_BY_ID).map(({ ship: f, destroyed, reason }) => (
-                    <li key={f.uid} className={destroyed ? "destroyed" : f.unavailable ? "unavailable" : f.condition === "damaged" ? "damaged" : undefined}>
+                    <li key={f.uid} className={`clickable${destroyed ? " destroyed" : f.unavailable ? " unavailable" : f.condition === "damaged" ? " damaged" : ""}`} role="button" tabIndex={0} aria-label={`${f.name}: details`} onClick={() => setDetail({ kind: "ship", uid: f.uid })} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setDetail({ kind: "ship", uid: f.uid }); } }}>
                       <span className="r-name">{f.name}{f.registry && <span className="reg"> {f.registry}</span>}{destroyed && <span className="tag lost">Destroyed</span>}{!destroyed && state.answers["q1-flagship"] === f.uid && <span className="tag cmd">Flagship</span>}{!destroyed && f.unavailable && <span className="tag off">Unavailable</span>}{!destroyed && !f.unavailable && f.condition === "damaged" && <span className="tag hurt">Damaged</span>}</span>
                       <span className="muted">{SHIPS_BY_ID[f.classId]?.name} · Capt. {f.captain ?? "unassigned"}{!destroyed && f.commandedBy && <span className={`tag ${f.hostileControl ? "lost" : "cmd"}`}>{f.hostileControl ? `Seized: ${f.commandedBy}` : `Under ${f.commandedBy}`}</span>}</span>
                       <span className="r-pos">{destroyed ? reason : f.unavailable ? <><b>{(whereText(S, state, f).replace(/^Unavailable · ?/, "") || "until further notice").replace(/^./, (ch) => ch.toUpperCase())}</b> · {f.unavailable.reason}</> : <><b>{whereText(S, state, f)}</b>{f.task ? ` · ${f.task}` : ""}</>}</span>
@@ -420,7 +472,7 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
                 <h3 className="sub">Tracked contacts</h3>
                 <ul className="board">
                   {contactsNow(S, state, SHIPS_BY_ID).map((c) => (
-                    <li key={c.contact.id}>
+                    <li key={c.contact.id} className="clickable" role="button" tabIndex={0} aria-label={`${c.contact.name}: details`} onClick={() => setDetail({ kind: "contact", id: c.contact.id })} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setDetail({ kind: "contact", id: c.contact.id }); } }}>
                       <span className="r-name">{c.contact.name}</span>
                       <span className="muted">{(c.contact.ships ?? []).map((sh) => { const k = SHIPS_BY_ID[sh.classId]; return k ? `${sh.count && sh.count > 1 ? `${sh.count}× ` : ""}${sh.name ? `${sh.name} · ` : ""}${k.name}-class ${k.type.toLowerCase()} · ` : ""; }).join("")}{c.contact.description}</span>
                       <span className="r-pos"><b>{c.status}</b></span>
@@ -458,6 +510,7 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
           <button type="button" className="btn ghost small" onClick={() => setConfirmReset(true)}>Start over</button>
         )}
       </footer>
+      {detailView}
     </div>
   );
 }
