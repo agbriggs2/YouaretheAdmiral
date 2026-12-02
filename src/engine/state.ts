@@ -34,7 +34,10 @@ export interface FleetShip {
    * until: the clock hour it comes back by itself (absent: only an effect or the GM brings it back);
    * returnTo: where it is when it comes back.
    */
-  unavailable?: { reason: string; since: number; until?: number; returnTo?: string };
+  /** outOfContact: away by choice (e.g. scouting inside a nebula), checking in every checkInEvery hours. */
+  unavailable?: { reason: string; since: number; until?: number; returnTo?: string; outOfContact?: boolean; checkInEvery?: number };
+  /** When a finite task (not patrol or station-keeping) is expected to be done, in hours since the posting began. */
+  taskUntil?: number;
 }
 
 /** A ship that can act: not out of action. */
@@ -192,12 +195,19 @@ export function migrate(s: Scenario, state: GameState, byId?: Record<string, Shi
   return { ...st, departed: departedReg, fleet: crewShips(s, { ...st, fleet, departed: departedReg }, fleet, byId) };
 }
 
+/** A finite task's remaining time, for the board: "done in 3 days". */
+export function taskDueText(state: GameState, f: FleetShip): string {
+  if (f.taskUntil === undefined || f.unavailable) return "";
+  return `done in ${formatDuration(Math.max(0, f.taskUntil - (state.clock ?? 0)))}`;
+}
+
 /** Put ships where the GM's between-questions catch-up says they ended up (no journey: the time has passed). */
-export function placeShips(s: Scenario, state: GameState, placements: { ship: string; at: string; task: string }[]): FleetShip[] {
+export function placeShips(s: Scenario, state: GameState, placements: { ship: string; at: string; task: string; taskHours?: number }[]): FleetShip[] {
+  const now = state.clock ?? 0;
   return state.fleet.map((f) => {
     const p = placements.find((x) => x.ship.toLowerCase() === f.name.toLowerCase());
     if (!p || f.unavailable || f.hostileControl || !s.locations.some((l) => l.id === p.at)) return f;
-    return { ...f, location: p.at, route: undefined, destination: undefined, transitSince: undefined, task: p.task || f.task };
+    return { ...f, location: p.at, route: undefined, destination: undefined, transitSince: undefined, task: p.task || f.task, taskUntil: p.taskHours ? now + p.taskHours : undefined };
   });
 }
 
@@ -249,7 +259,7 @@ export function shipCoords(s: Scenario, state: GameState, f: FleetShip): Coords 
   return locationCoords(s, f.location === TRANSIT ? undefined : f.location);
 }
 
-export interface ShipOrder { ship: string; destination?: string; speed?: unknown; task: string }
+export interface ShipOrder { ship: string; destination?: string; speed?: unknown; task: string; /** Hours a finite task takes once the ship is there; absent for ongoing duties. */ taskHours?: number }
 
 /** Apply the GM's ship orders: a new destination starts a timed journey; arrival is the engine's job. */
 export function moveShips(s: Scenario, state: GameState, orders: ShipOrder[], byId: Record<string, ShipClass>, byScenario = false): FleetShip[] {
@@ -265,22 +275,30 @@ export function moveShips(s: Scenario, state: GameState, orders: ShipOrder[], by
     if (!o.destination || o.destination === heading) {
       // Already there: don't let travel wording stick to a ship that isn't moving.
       const here = f.location !== TRANSIT && travelling.test(task ?? "");
-      return { ...f, task: here ? `On station at ${s.locations.find((l) => l.id === f.location)?.name ?? f.location}` : task };
+      return { ...f, task: here ? `On station at ${s.locations.find((l) => l.id === f.location)?.name ?? f.location}` : task, taskUntil: o.task ? (o.taskHours ? (f.route && f.route.arriveAt > now ? f.route.arriveAt : now) + o.taskHours : undefined) : f.taskUntil };
     }
     const from = shipCoords(s, state, f) ?? locationCoords(s, state.starbase.locationId);
     const to = locationCoords(s, o.destination);
     const warp = speedToWarp(o.speed, byId[f.classId]);
     const ly = from && to ? distanceLy(from, to) : 0;
-    if (ly < 0.05) return { ...f, location: o.destination, destination: undefined, route: undefined, transitSince: undefined, task };
+    if (ly < 0.05) return { ...f, location: o.destination, destination: undefined, route: undefined, transitSince: undefined, task, taskUntil: o.taskHours ? now + o.taskHours : undefined };
     const hours = travelHours(ly, warp);
-    return { ...f, location: TRANSIT, destination: o.destination, transitSince: undefined, task, route: { from, to: o.destination, departAt: now, arriveAt: now + hours, warp } };
+    return { ...f, location: TRANSIT, destination: o.destination, transitSince: undefined, task, taskUntil: o.taskHours ? now + hours + o.taskHours : undefined, route: { from, to: o.destination, departAt: now, arriveAt: now + hours, warp } };
   });
 }
 
 /** Take ships out of action. forHours: back by itself after that long, at returnTo if given. */
-export function makeUnavailable(state: GameState, ids: Set<string>, reason: string, forHours?: number, returnTo?: string): FleetShip[] {
+export function makeUnavailable(state: GameState, ids: Set<string>, reason: string, forHours?: number, returnTo?: string, contact?: { outOfContact?: boolean; checkInEvery?: number }): FleetShip[] {
   const now = state.clock ?? 0;
-  return state.fleet.map((f) => ids.has(f.uid) ? { ...f, unavailable: { reason, since: now, until: forHours !== undefined ? now + forHours : undefined, returnTo } } : f);
+  return state.fleet.map((f) => ids.has(f.uid) ? { ...f, unavailable: { reason, since: now, until: forHours !== undefined ? now + forHours : undefined, returnTo, ...(contact?.outOfContact ? { outOfContact: true, checkInEvery: contact.checkInEvery ?? 168 } : {}) } } : f);
+}
+
+/** For a ship out of contact by choice: the next scheduled check-in after now. */
+export function nextCheckIn(f: FleetShip, now: number): number | undefined {
+  const u = f.unavailable;
+  if (!u?.outOfContact || !u.checkInEvery) return undefined;
+  const next = u.since + Math.max(1, Math.floor((now - u.since) / u.checkInEvery) + 1) * u.checkInEvery;
+  return u.until !== undefined && next >= u.until ? undefined : next;
 }
 
 /** Bring ships back into action, where they were or at their return point. */
@@ -301,7 +319,9 @@ export function advanceClock(s: Scenario, state: GameState, to: number): GameSta
   const clock = Math.max(state.clock ?? 0, to);
   const back = new Set(state.fleet.filter((f) => f.unavailable?.until !== undefined && f.unavailable.until <= clock).map((f) => f.uid));
   const restored = back.size ? makeAvailable(s, { ...state, clock }, back) : state.fleet;
-  const fleet = restored.map((f) => {
+  const fleet = restored.map((f0) => {
+    // A finite task whose time is up: done, and the ship awaits orders where it is.
+    const f = f0.taskUntil !== undefined && f0.taskUntil <= clock && !f0.unavailable ? { ...f0, taskUntil: undefined, task: f0.task ? `Completed: ${f0.task.replace(/^Completed: /, "")}; awaiting orders` : "Awaiting orders" } : f0;
     if (!f.route || f.route.arriveAt > clock) return f;
     const where = s.locations.find((l) => l.id === f.route!.to)?.name ?? f.route.to;
     const task = f.route.fromOutside ? `Arrived at ${where}; awaiting orders`
@@ -323,14 +343,21 @@ export function arriveAll(s: Scenario, state: GameState): FleetShip[] {
 
 /** For the ship board: "In transit → Lysara · arrives in 31 hours". */
 export function whereText(s: Scenario, state: GameState, f: FleetShip): string {
+  const now = state.clock ?? 0;
   if (f.unavailable) {
     const u = f.unavailable;
-    return `Unavailable${u.until !== undefined ? ` · back in ${formatDuration(Math.max(0, u.until - (state.clock ?? 0)))}${u.returnTo ? ` at ${locationName(s, u.returnTo)}` : ""}` : ""}`;
+    if (u.outOfContact) {
+      const ci = nextCheckIn(f, now);
+      const at = f.location && f.location !== TRANSIT ? ` at ${locationName(s, f.location)}` : "";
+      return `Out of contact${at}${ci !== undefined ? ` · next check-in in ${formatDuration(ci - now)}` : ""}${u.until !== undefined ? ` · back in contact in ${formatDuration(Math.max(0, u.until - now))}` : ""}`;
+    }
+    return `Unavailable${u.until !== undefined ? ` · back in ${formatDuration(Math.max(0, u.until - now))}${u.returnTo ? ` at ${locationName(s, u.returnTo)}` : ""}` : ""}`;
   }
   if (f.location !== TRANSIT) return locationName(s, f.location);
   const dest = f.route?.to ?? f.destination;
-  const eta = f.route ? ` · arrives in ${formatDuration(Math.max(0, f.route.arriveAt - (state.clock ?? 0)))}` : "";
-  return `In transit${dest ? ` → ${locationName(s, dest)}` : ""}${eta}`;
+  const speed = f.route?.warp ? ` at warp ${Math.round(f.route.warp * 10) / 10}` : "";
+  const eta = f.route ? ` · arrives in ${formatDuration(Math.max(0, f.route.arriveAt - now))}` : "";
+  return `In transit${dest ? ` → ${locationName(s, dest)}` : ""}${speed}${eta}`;
 }
 
 export const TRANSIT = "transit";

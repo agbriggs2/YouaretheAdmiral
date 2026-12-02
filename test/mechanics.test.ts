@@ -206,5 +206,25 @@ ok(hit.departed.some((d) => d.name === "Kestrel" && d.fate === "destroyed"), "th
   ok(fillShipNames("{ship:late-arrival} arrives", m, byId) === "the USS Test (Nebula class) arrives", "scene names the tagged ship");
 }
 
+
+// ── Task deadlines, transit speed, out-of-contact check-ins ──
+{
+  const { moveShips, advanceClock, makeUnavailable, nextCheckIn, whereText, taskDueText, newGame } = await import("../src/engine/state");
+  const { sectorOmicron } = await import("../src/scenarios/sectorOmicron");
+  const { shipsByIdFor } = await import("../src/data/ships");
+  const byId = shipsByIdFor(sectorOmicron.shipRoster);
+  const base = { ...newGame(sectorOmicron), clock: 100, starbase: { locationId: "dnoth" } as any, fleet: [{ uid: "a", classId: "nebula", name: "USS A", assignment: "", mission: "", justification: "", addedIn: "q1-fleet", location: "dnoth" }, { uid: "b", classId: "saber", name: "USS B", assignment: "", mission: "", justification: "", addedIn: "q1-fleet", location: "azul" }] } as any;
+  const moved = { ...base, fleet: moveShips(sectorOmicron, base, [{ ship: "USS A", destination: "azul", speed: "cruise", task: "Survey the nebula's edge", taskHours: 96 }], byId) };
+  const a = moved.fleet[0];
+  ok(/at warp 6/.test(whereText(sectorOmicron, moved, a)) && /arrives in/.test(whereText(sectorOmicron, moved, a)), "transit shows speed and ETA");
+  ok(a.taskUntil === a.route.arriveAt + 96, "finite task ends 96h after arrival");
+  const later = advanceClock(sectorOmicron, moved, a.taskUntil + 1);
+  ok(/^Completed: Survey/.test(later.fleet[0].task ?? "") && later.fleet[0].taskUntil === undefined, "task marked complete when its time is up");
+  const away = { ...base, fleet: makeUnavailable(base, new Set(["b"]), "scouting inside the nebula", 400, undefined, { outOfContact: true }) };
+  ok(nextCheckIn(away.fleet[1], 100) === 268 && nextCheckIn(away.fleet[1], 300) === 436, "weekly check-ins by default");
+  ok(/Out of contact at The Azul Nebula · next check-in in 7(\.0)? days · back in contact in 1[67]/.test(whereText(sectorOmicron, away, away.fleet[1])), "board shows check-in and return");
+  ok(taskDueText(moved, a).startsWith("done in"), "board shows task time left");
+}
+
 console.log(fails ? `\n${fails} FAILED` : "\nAll passed");
 process.exit(fails ? 1 : 0);

@@ -2,7 +2,7 @@ import type { GameEvent, Outcome, Prompt, Scenario, Stage } from "./scenarioType
 import type { ShipClass } from "./shipTypes";
 import type { GameState, Transmission } from "./state";
 import type { CastMember } from "./state";
-import { TRANSIT, activeFactions, castSeen, locationName, readLines, shipCoords, standingLabel } from "./state";
+import { TRANSIT, activeFactions, castSeen, locationName, nextCheckIn, readLines, shipCoords, standingLabel } from "./state";
 import type { ShipOrder } from "./state";
 import { cruiseWarp, distanceLy, formatClock, formatDuration, maxWarp, travelHours, unitTime } from "./travel";
 import type { Loss } from "./mechanics";
@@ -174,11 +174,16 @@ function campaignSoFar(s: Scenario, state: GameState, byId: ById): string {
     const r = c?.ratings;
     const command = f.hostileControl ? ` SEIZED: held by ${f.commandedBy}; no one's orders move it.` : f.commandedBy ? ` COMMANDED BY ${f.commandedBy}, not the admiral.` : "";
     const arriving = f.route?.fromOutside && f.route.arriveAt > (state.clock ?? 0) ? " Still on its way into the sector: it can't be redirected until it arrives." : "";
+    if (f.unavailable?.outOfContact) {
+      const u = f.unavailable;
+      const ci = nextCheckIn(f, state.clock ?? 0);
+      return `- ${f.name}, ${c?.name ?? f.classId} class. Captain ${f.captain ?? "(unnamed)"}. OUT OF CONTACT${f.location && f.location !== TRANSIT ? ` at ${locationName(s, f.location)}` : ""}: ${u.reason}. It checks in every ${formatDuration(u.checkInEvery ?? 168)}${ci !== undefined ? `; next check-in ${formatClock(ci)}` : ""}${u.until !== undefined ? `; its mission ends and it is back in contact ${formatClock(u.until)}` : ""}. Orders sent now reach it only at its next check-in, and it can act on them only from then.`;
+    }
     if (f.unavailable) {
       const u = f.unavailable;
       return `- ${f.name}, ${c?.name ?? f.classId} class. Captain ${f.captain ?? "(unnamed)"}. UNAVAILABLE: ${u.reason}. It can't act, take orders or join any action${u.until !== undefined ? `; it comes back into action ${formatClock(u.until)}${u.returnTo ? ` at ${locationName(s, u.returnTo)}` : ""}` : " until something brings it back"}.`;
     }
-    return `- ${f.name}, ${c?.name ?? f.classId} class (${c?.type ?? ""}; ${c?.combatRole ?? ""}; firepower ${r?.firepower}, defense ${r?.defense}, speed ${r?.speed}, sensors ${r?.sensors}, science ${r?.science}, logistics ${r?.logistics}; evacuation ${c?.evacuation ?? "?"}). Registry ${f.registry ?? "unassigned"}. Captain ${f.captain ?? "(unnamed)"}.${f.condition === "damaged" ? " DAMAGED." : ""}${command} Duty: ${f.assignment || "none"}. Mission: ${f.mission || "none"}. ${positionText(s, state, f, c)}${arriving} CURRENT TASK: ${f.task || "none"}.`;
+    return `- ${f.name}, ${c?.name ?? f.classId} class (${c?.type ?? ""}; ${c?.combatRole ?? ""}; firepower ${r?.firepower}, defense ${r?.defense}, speed ${r?.speed}, sensors ${r?.sensors}, science ${r?.science}, logistics ${r?.logistics}; evacuation ${c?.evacuation ?? "?"}). Registry ${f.registry ?? "unassigned"}. Captain ${f.captain ?? "(unnamed)"}.${f.condition === "damaged" ? " DAMAGED." : ""}${command} Duty: ${f.assignment || "none"}. Mission: ${f.mission || "none"}. ${positionText(s, state, f, c)}${arriving} CURRENT TASK: ${f.task || "none"}${f.taskUntil !== undefined ? ` (expected complete ${formatClock(f.taskUntil)})` : ""}.`;
   }).join("\n");
   const departed = state.departed.map((d) => `- ${d.name} (${byId[d.classId]?.name ?? d.classId} class): ${d.reason}`).join("\n");
   const history = state.transmissions.map((t) => `- ${t.subject} (from ${t.from}): outcome "${t.outcomeLabel}"`).join("\n");
@@ -205,7 +210,7 @@ function locationIds(s: Scenario): string {
 }
 
 export type ShipUpdate = ShipOrder;
-export interface StatusUpdate { ship: string; available: boolean; reason?: string; hours?: number }
+export interface StatusUpdate { ship: string; available: boolean; reason?: string; hours?: number; outOfContact?: boolean; checkInHours?: number }
 
 /** Read the GM's ship orders and new characters, keeping only valid ones. */
 function extras(s: Scenario, state: GameState, data: Record<string, unknown> | null): { shipUpdates: ShipUpdate[]; newCharacters: CastMember[]; speaker?: string; statusUpdates: StatusUpdate[] } {
@@ -218,6 +223,7 @@ function extras(s: Scenario, state: GameState, data: Record<string, unknown> | n
       destination: typeof u.destination === "string" && ids.has(u.destination) ? u.destination : undefined,
       speed: u.speed,
       task: typeof u.task === "string" ? u.task.slice(0, 120) : "",
+      taskHours: typeof u.taskHours === "number" && u.taskHours > 0 ? Math.min(2160, u.taskHours) : undefined,
     }));
   const known = new Set(castSeen(s, state).map((c) => c.name.toLowerCase()));
   const chars = Array.isArray(data?.newCharacters) ? (data!.newCharacters as Record<string, unknown>[]) : [];
@@ -227,11 +233,12 @@ function extras(s: Scenario, state: GameState, data: Record<string, unknown> | n
   // Taking a ship out of action, or bringing one back: real ships only, at most 30 days at a time.
   const sts = Array.isArray(data?.statusUpdates) ? (data!.statusUpdates as Record<string, unknown>[]) : [];
   const statusUpdates = sts.filter((u) => typeof u?.ship === "string" && names.has((u.ship as string).toLowerCase()) && typeof u.available === "boolean")
-    .map((u) => ({ ship: u.ship as string, available: u.available as boolean, reason: typeof u.reason === "string" ? u.reason.slice(0, 120) : undefined, hours: typeof u.hours === "number" && u.hours > 0 ? Math.min(720, u.hours) : undefined }));
+    .map((u) => ({ ship: u.ship as string, available: u.available as boolean, reason: typeof u.reason === "string" ? u.reason.slice(0, 120) : undefined, hours: typeof u.hours === "number" && u.hours > 0 ? Math.min(2160, u.hours) : undefined,
+      outOfContact: u.outOfContact === true, checkInHours: typeof u.checkInHours === "number" && u.checkInHours > 0 ? Math.min(720, u.checkInHours) : undefined }));
   return { shipUpdates, newCharacters, speaker, statusUpdates };
 }
 
-const EXTRAS_SPEC = `"speaker": "<who is speaking: name and post, e.g. Captain Ingrid Quintero, USS Atalanta>", "shipUpdates": [{"ship": "<exact ship name from the fleet>", "destination": "<location id where the ship should be or go; omit to leave it where it is or on its current journey>", "speed": "<cruise, maximum, or a warp factor; only when it must travel>", "task": "<what it is doing now, under 12 words>"}] for every ship these orders send somewhere or give a new task (an empty list if none), "newCharacters": [{"name": "<full name>", "role": "<who they are, a few words>"}] for any named person your reply introduces who isn't already listed (an empty list if none), and "statusUpdates": [{"ship": "<exact ship name>", "available": false, "reason": "<why it is out of action>", "hours": <how long, if known>}] to take a ship out of action when the story clearly makes it unable to act for a time (deep inside a nebula with no communications, laid up for repairs), or [{"ship": "<exact ship name>", "available": true}] to bring an UNAVAILABLE ship back when the story clearly calls for it; use sparingly, and an empty list if none`;
+const EXTRAS_SPEC = `"speaker": "<who is speaking: name and post, e.g. Captain Ingrid Quintero, USS Atalanta>", "shipUpdates": [{"ship": "<exact ship name from the fleet>", "destination": "<location id where the ship should be or go; omit to leave it where it is or on its current journey>", "speed": "<cruise, maximum, or a warp factor; only when it must travel>", "task": "<what it is doing now, under 12 words>", "taskHours": <for a finite task (a survey, a delivery, an escort run), how many hours it takes once the ship is there; omit for ongoing duties such as patrol or station-keeping>}] for every ship these orders send somewhere or give a new task (an empty list if none), "newCharacters": [{"name": "<full name>", "role": "<who they are, a few words>"}] for any named person your reply introduces who isn't already listed (an empty list if none), and "statusUpdates": [{"ship": "<exact ship name>", "available": false, "reason": "<why it is out of action>", "hours": <how long until it is back, if known>, "outOfContact": <true if it is away by choice on a mission, e.g. scouting inside a nebula>, "checkInHours": <for an out-of-contact ship, hours between scheduled check-ins: 168 (weekly) unless the admiral ordered otherwise>}] to take a ship out of action when the story clearly makes it unable to act for a time (deep inside a nebula with no communications, laid up for repairs); a ship ordered to check in more often than weekly may take longer over its task, so lengthen "hours" to suit, or [{"ship": "<exact ship name>", "available": true}] to bring an UNAVAILABLE ship back when the story clearly calls for it; use sparingly, and an empty list if none`;
 
 function secretsText(s: Scenario, state: GameState): string {
   // Only secrets introduced up to the current stage; later ones don't exist yet.
@@ -347,7 +354,7 @@ Respond with only a JSON object: {"outcomeId": "<one id from the list>", "subjec
 
 // ── Between questions: what happened while the clock jumped ──
 
-export interface Placement { ship: string; at: string; task: string }
+export interface Placement { ship: string; at: string; task: string; taskHours?: number }
 
 /**
  * When the clock jumps between questions, the GM settles what the admiral's standing orders led to
@@ -380,21 +387,21 @@ ${orders || "(none)"}
 YOUR TASK
 Work out what the admiral's standing orders led to during the gap, and nothing more.
 - Carry out orders that were waiting on something: a relief or hand-over once ships meet, "once X, then Y", a return after a task ends. Do it in the most plausible way and time, given travel times and positions.
-- A ship out of contact (for example, deep in a nebula) gets new orders only when a ship or message can reach it; work out when that would plausibly have happened.
+- A ship out of contact (for example, deep in a nebula) gets new orders only when a ship or message can reach it, or at its scheduled check-in; work out when that would plausibly have happened. A ship that went out of contact by choice checks in once a week unless the admiral ordered otherwise.
 - A ship COMMANDED BY someone else does what its commander would reasonably do with the admiral's requests and their own business.
 - Ships with nothing pending carry on as they are. A finished task becomes routine station-keeping.
 - Do NOT add plot: no new events, incidents, discoveries, contacts or moves by other powers, no losses, no standing changes, and nothing about what happens next. The next stage's briefing covers the world; you cover only the admiral's own ships.
 
 Then write a short note from the admiral's chief of staff summarising, ship by ship and only where something changed, what happened in the gap (under 120 words, plain text, no headings or bullets; if nothing changed, say so in one sentence).
 
-Respond with only a JSON object: {"from": "<speaker, name and post>", "subject": "<short subject>", "body": "<the note>", "placements": [{"ship": "<exact ship name>", "at": "<location id where the ship is when the stage opens; one of: ${locationIds(s)}>", "task": "<what it is doing now, under 12 words>"}] for every ship whose position or task changed during the gap (an empty list if none), "statusUpdates": [{"ship": "<exact ship name>", "available": false, "reason": "<why>", "hours": <how much longer>}] only for a ship that is still out of contact or out of action when the stage opens, or {"ship": "...", "available": true} for one that came back into contact (an empty list if none)}`;
+Respond with only a JSON object: {"from": "<speaker, name and post>", "subject": "<short subject>", "body": "<the note>", "placements": [{"ship": "<exact ship name>", "at": "<location id where the ship is when the stage opens; one of: ${locationIds(s)}>", "task": "<what it is doing now, under 12 words>", "taskHours": <hours left on a finite task; omit for ongoing duties>}] for every ship whose position or task changed during the gap (an empty list if none), "statusUpdates": [{"ship": "<exact ship name>", "available": false, "reason": "<why>", "hours": <how much longer>, "outOfContact": <true if away by choice on a mission>, "checkInHours": <hours between check-ins, 168 unless ordered otherwise>}] only for a ship that is still out of contact or out of action when the stage opens, or {"ship": "...", "available": true} for one that came back into contact (an empty list if none)}`;
   const res = await sample(prompt, { modelTier: "complex", cache: false });
   const data = parseJson(res.text);
   const ids = new Set(s.locations.map((l) => l.id));
   const names = new Set(state.fleet.map((f) => f.name.toLowerCase()));
   const raw = Array.isArray(data?.placements) ? (data!.placements as Record<string, unknown>[]) : [];
   const placements = raw.filter((p) => typeof p?.ship === "string" && names.has((p.ship as string).toLowerCase()) && typeof p.at === "string" && ids.has(p.at as string))
-    .map((p) => ({ ship: p.ship as string, at: p.at as string, task: typeof p.task === "string" ? (p.task as string).slice(0, 120) : "" }));
+    .map((p) => ({ ship: p.ship as string, at: p.at as string, task: typeof p.task === "string" ? (p.task as string).slice(0, 120) : "", taskHours: typeof p.taskHours === "number" && p.taskHours > 0 ? Math.min(2160, p.taskHours as number) : undefined }));
   return {
     from: typeof data?.from === "string" ? (data.from as string).slice(0, 90) : "Your chief of staff",
     subject: typeof data?.subject === "string" ? (data.subject as string) : "The intervening weeks",

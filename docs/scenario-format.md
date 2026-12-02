@@ -141,6 +141,9 @@ Added for Sector Omicron. The test scenario "Engine test" (shown in the menu onl
 - **What it may not do:** add plot (no events, discoveries, contacts, moves by other powers, losses or standing changes).
 - **Result:** ships are placed where they ended up (no journey, the time has passed), out-of-contact ships can stay unavailable, and a short note from the chief of staff appears under the briefing as "In the meantime". It is kept with the record and exported with the campaign.
 - **Timing:** the game records when the last question ended (`intervalFrom`); timed journeys and held ships due back are settled by the engine before the GM call.
+- **Task times.** The GM can give a finite task a duration (`taskHours` in a ship update: hours once the ship is there). The board shows "done in …"; when the time is up the task becomes "Completed: …; awaiting orders". Ongoing duties (patrol, station-keeping) carry none.
+- **Transit.** A ship in transit shows its warp speed and arrival time.
+- **Out of contact.** A ship away by choice (scouting inside a nebula) is marked out of contact (`outOfContact`, with `checkInHours`, default 168: weekly unless the admiral ordered otherwise). The board shows its next check-in and when it's back in contact. Orders reach it only at a check-in; checking in more often can lengthen its task.
 - **Other v0.9 additions:** hold-back rules can tag the held ship (`tag`), and scene text can name a tagged ship with `{ship:tag}`; a fact's `at` can be `"starbase"`; a ship choice can be limited to combat vessels (`combatOnly`) and exclude the flagship (`notFlagship`); a scenario built question by question is marked `incomplete`, so its last built stage does not end with the posting review; status and rarity come from the scenario's ship roster (`shipRoster`).
 
 ## Schema (TypeScript)

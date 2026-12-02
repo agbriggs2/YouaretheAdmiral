@@ -199,7 +199,7 @@ export function StageView({ scenario, stage, state, byId, setState, onContinue, 
         const byName = (n: string) => new Set(hit.fleet.filter((f) => f.name.toLowerCase() === n.toLowerCase()).map((f) => f.uid));
         let st2 = hit;
         for (const su of r.statusUpdates ?? []) {
-          st2 = { ...st2, fleet: su.available ? makeAvailable(scenario, st2, byName(su.ship)) : makeUnavailable(st2, byName(su.ship), su.reason ?? "Out of action", su.hours) };
+          st2 = { ...st2, fleet: su.available ? makeAvailable(scenario, st2, byName(su.ship)) : makeUnavailable(st2, byName(su.ship), su.reason ?? "Out of action", su.hours, undefined, { outOfContact: su.outOfContact, checkInEvery: su.checkInHours }) };
         }
         const moved = moveShips(scenario, st2, r.shipUpdates ?? [], byId);
         const base = { ...st2, fleet: moved, cast: [...hit.cast, ...(r.newCharacters ?? []).filter((c) => !hit.cast.some((x) => x.name === c.name))] };
@@ -240,10 +240,12 @@ export function StageView({ scenario, stage, state, byId, setState, onContinue, 
       setState((s0) => {
         let s = advanceClock(scenario, s0, stageStart);
         const byName = (n: string) => new Set(s.fleet.filter((f) => f.name.toLowerCase() === n.toLowerCase()).map((f) => f.uid));
-        for (const su of r.statusUpdates) {
-          s = { ...s, fleet: su.available ? makeAvailable(scenario, s, byName(su.ship)) : makeUnavailable(s, byName(su.ship), su.reason ?? "Out of contact", su.hours) };
-        }
+        // Back-in-contact ships first, then positions, then anyone still (or newly) out of contact.
+        for (const su of r.statusUpdates.filter((x) => x.available)) s = { ...s, fleet: makeAvailable(scenario, s, byName(su.ship)) };
         s = { ...s, fleet: placeShips(scenario, s, r.placements) };
+        for (const su of r.statusUpdates.filter((x) => !x.available)) {
+          s = { ...s, fleet: makeUnavailable(s, byName(su.ship), su.reason ?? "Out of contact", su.hours, undefined, { outOfContact: su.outOfContact, checkInEvery: su.checkInHours }) };
+        }
         const t: Transmission = { stageId: stage.id, eventId: "interval", outcomeId: "interval", outcomeLabel: "Between questions", from: r.from, subject: r.subject, body: r.body, offline: r.offline, changes: [] };
         return { ...s, transmissions: [...s.transmissions, t], submitted: { ...s.submitted, [intervalKey]: true } };
       });

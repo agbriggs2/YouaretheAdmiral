@@ -7,7 +7,7 @@ import { StageView } from "./components/StageView";
 import { AssignedFleet } from "./components/AssignedFleet";
 import { ShipDetail, type DetailRow } from "./components/ShipDetail";
 import type { GameState, Transmission } from "./engine/state";
-import { activeFactions, advanceClock, allocateFleet, applyEffects, arriveAll, boardShips, whereText, castSeen, checkAssignments, checkRequest, crewShips, migrate, newGame, postureTriggered, standingLabel } from "./engine/state";
+import { activeFactions, advanceClock, taskDueText, allocateFleet, applyEffects, arriveAll, boardShips, whereText, castSeen, checkAssignments, checkRequest, crewShips, migrate, newGame, postureTriggered, standingLabel } from "./engine/state";
 import { isDev, toggleDev } from "./engine/dev";
 import { mapProblems, stageTime } from "./engine/travel";
 import { campaignHtml, campaignText } from "./engine/exportCampaign";
@@ -191,8 +191,8 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
       const rows: DetailRow[] = [
         { label: "Captain", value: f.captain ?? "Unassigned" },
         ...(lost ? [{ label: lost.fate === "destroyed" ? "Lost" : "Left the sector", value: lost.reason }] : [
-          { label: f.unavailable ? "Unavailable" : "Position", value: f.unavailable ? `${f.unavailable.reason}${whereText(S, state, f).replace(/^Unavailable · ?/, "") ? ` (${whereText(S, state, f).replace(/^Unavailable · ?/, "")})` : ""}` : whereText(S, state, f) },
-          ...(f.task && !f.unavailable ? [{ label: "Current task", value: f.task }] : []),
+          { label: f.unavailable ? (f.unavailable.outOfContact ? "Out of contact" : "Unavailable") : "Position", value: f.unavailable ? `${f.unavailable.reason}${whereText(S, state, f).replace(/^(Unavailable|Out of contact)( at [^·]+)? ?·? ?/, "") ? ` (${whereText(S, state, f).replace(/^(Unavailable|Out of contact)( at [^·]+)? ?·? ?/, "")})` : ""}` : whereText(S, state, f) },
+          ...(f.task && !f.unavailable ? [{ label: "Current task", value: `${f.task}${taskDueText(state, f) ? ` (${taskDueText(state, f)})` : ""}` }] : []),
           ...(f.commandedBy ? [{ label: f.hostileControl ? "Seized by" : "Under the command of", value: f.commandedBy }] : []),
           ...(f.condition === "damaged" ? [{ label: "Condition", value: "Damaged" }] : []),
         ]),
@@ -205,7 +205,7 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
         <ShipDetail
           title={f.name}
           subtitle={[f.registry, cls && `${cls.name}-class ${cls.type.toLowerCase()}`].filter(Boolean).join(" · ")}
-          tags={<>{state.answers["q1-flagship"] === f.uid && !lost && <span className="tag cmd">Flagship</span>}{lost?.fate === "destroyed" && <span className="tag lost">Destroyed</span>}{!lost && f.unavailable && <span className="tag off">Unavailable</span>}</>}
+          tags={<>{state.answers["q1-flagship"] === f.uid && !lost && <span className="tag cmd">Flagship</span>}{lost?.fate === "destroyed" && <span className="tag lost">Destroyed</span>}{!lost && f.unavailable && <span className="tag off">{f.unavailable.outOfContact ? "Out of contact" : "Unavailable"}</span>}</>}
           rows={rows} record={record} cls={cls} showStatus onClose={() => setDetail(null)}
         />
       );
@@ -459,9 +459,9 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
                 <ul className="board">
                   {boardShips(state, SHIPS_BY_ID).map(({ ship: f, destroyed, reason }) => (
                     <li key={f.uid} className={`clickable${destroyed ? " destroyed" : f.unavailable ? " unavailable" : f.condition === "damaged" ? " damaged" : ""}`} role="button" tabIndex={0} aria-label={`${f.name}: details`} onClick={() => setDetail({ kind: "ship", uid: f.uid })} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setDetail({ kind: "ship", uid: f.uid }); } }}>
-                      <span className="r-name">{f.name}{f.registry && <span className="reg"> {f.registry}</span>}{destroyed && <span className="tag lost">Destroyed</span>}{!destroyed && state.answers["q1-flagship"] === f.uid && <span className="tag cmd">Flagship</span>}{!destroyed && f.unavailable && <span className="tag off">Unavailable</span>}{!destroyed && !f.unavailable && f.condition === "damaged" && <span className="tag hurt">Damaged</span>}</span>
+                      <span className="r-name">{f.name}{f.registry && <span className="reg"> {f.registry}</span>}{destroyed && <span className="tag lost">Destroyed</span>}{!destroyed && state.answers["q1-flagship"] === f.uid && <span className="tag cmd">Flagship</span>}{!destroyed && f.unavailable && <span className="tag off">{f.unavailable.outOfContact ? "Out of contact" : "Unavailable"}</span>}{!destroyed && !f.unavailable && f.condition === "damaged" && <span className="tag hurt">Damaged</span>}</span>
                       <span className="muted">{SHIPS_BY_ID[f.classId]?.name} · Capt. {f.captain ?? "unassigned"}{!destroyed && f.commandedBy && <span className={`tag ${f.hostileControl ? "lost" : "cmd"}`}>{f.hostileControl ? `Seized: ${f.commandedBy}` : `Under ${f.commandedBy}`}</span>}</span>
-                      <span className="r-pos">{destroyed ? reason : f.unavailable ? <><b>{(whereText(S, state, f).replace(/^Unavailable · ?/, "") || "until further notice").replace(/^./, (ch) => ch.toUpperCase())}</b> · {f.unavailable.reason}</> : <><b>{whereText(S, state, f)}</b>{f.task ? ` · ${f.task}` : ""}</>}</span>
+                      <span className="r-pos">{destroyed ? reason : f.unavailable ? <><b>{(whereText(S, state, f).replace(/^Unavailable · ?/, "") || "until further notice").replace(/^./, (ch) => ch.toUpperCase())}</b> · {f.unavailable.reason}</> : <><b>{whereText(S, state, f)}</b>{f.task ? ` · ${f.task}` : ""}{taskDueText(state, f) ? ` (${taskDueText(state, f)})` : ""}</>}</span>
                     </li>
                   ))}
                 </ul>
