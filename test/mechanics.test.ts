@@ -226,5 +226,25 @@ ok(hit.departed.some((d) => d.name === "Kestrel" && d.fate === "destroyed"), "th
   ok(taskDueText(moved, a).startsWith("done in"), "board shows task time left");
 }
 
+
+// ── Timed holds with a follow-on order; ships sent inside a nebula go out of contact ──
+{
+  const { moveShips, advanceClock, nebulaContact, taskDueText, whereText, newGame } = await import("../src/engine/state");
+  const { sectorOmicron } = await import("../src/scenarios/sectorOmicron");
+  const { shipsByIdFor } = await import("../src/data/ships");
+  const byId = shipsByIdFor(sectorOmicron.shipRoster);
+  const base = { ...newGame(sectorOmicron), clock: 100, starbase: { locationId: "dnoth" } as any, fleet: [{ uid: "c", classId: "nebula", name: "USS C", assignment: "", mission: "", justification: "", addedIn: "q1-fleet", location: "azul" }] } as any;
+  const held = { ...base, fleet: moveShips(sectorOmicron, base, [{ ship: "USS C", task: "Holding the nebula edge", taskHours: 18, then: { task: "Shadowing the Torvethi squadron", destination: "miriam", speed: "maximum" } }], byId) };
+  ok(held.fleet[0].taskUntil === 118 && /18 hours left, then: Shadowing/.test(taskDueText(held, held.fleet[0])), "hold shows countdown and what follows");
+  const after = advanceClock(sectorOmicron, held, 120);
+  ok(after.fleet[0].location === "transit" && after.fleet[0].route?.departAt === 118 && after.fleet[0].task === "Shadowing the Torvethi squadron", "follow-on order starts on time");
+  const into = { ...base, fleet: moveShips(sectorOmicron, { ...base, fleet: [{ ...base.fleet[0], location: "dnoth" }] }, [{ ship: "USS C", destination: "azul", task: "Survey inside the nebula" }], byId) };
+  const marked = nebulaContact(sectorOmicron, into, [{ ship: "USS C", destination: "azul", task: "Survey inside the nebula" }], new Set());
+  ok(!!marked[0].unavailable?.outOfContact && marked[0].unavailable.since === marked[0].route!.arriveAt, "sent inside the nebula: out of contact from arrival");
+  ok(/then out of contact/.test(whereText(sectorOmicron, { ...into, fleet: marked }, marked[0])), "board shows the journey first");
+  const edge = nebulaContact(sectorOmicron, into, [{ ship: "USS C", destination: "azul", task: "Survey the nebula's edge from outside" }], new Set());
+  ok(!edge[0].unavailable, "edge work stays in contact");
+}
+
 console.log(fails ? `\n${fails} FAILED` : "\nAll passed");
 process.exit(fails ? 1 : 0);

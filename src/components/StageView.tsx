@@ -4,7 +4,7 @@ import type { ShipClass } from "../engine/shipTypes";
 import { isCombatVessel, isSingleOnly } from "../engine/shipTypes";
 import type { GameState, Transmission } from "../engine/state";
 import type { RequestLine } from "../engine/state";
-import { classesIn, fillShipNames, placeShips, advanceClock, activeFactions, moveShips, allocateFleet, applyEffects, checkAssignments, conditionsMet, crewShips, grantChance, makeAvailable, makeUnavailable, readLines, standingChanges, standingLabel, uid } from "../engine/state";
+import { classesIn, fillShipNames, nebulaContact, placeShips, advanceClock, activeFactions, moveShips, allocateFleet, applyEffects, checkAssignments, conditionsMet, crewShips, grantChance, makeAvailable, makeUnavailable, readLines, standingChanges, standingLabel, uid } from "../engine/state";
 import { saveUndo, readUndo, clearUndo } from "../engine/dev";
 import { AssignedFleet } from "./AssignedFleet";
 import { catchUp, resolve, writeReview } from "../engine/gm";
@@ -201,7 +201,8 @@ export function StageView({ scenario, stage, state, byId, setState, onContinue, 
         for (const su of r.statusUpdates ?? []) {
           st2 = { ...st2, fleet: su.available ? makeAvailable(scenario, st2, byName(su.ship)) : makeUnavailable(st2, byName(su.ship), su.reason ?? "Out of action", su.hours, undefined, { outOfContact: su.outOfContact, checkInEvery: su.checkInHours }) };
         }
-        const moved = moveShips(scenario, st2, r.shipUpdates ?? [], byId);
+        const moved0 = moveShips(scenario, st2, r.shipUpdates ?? [], byId);
+        const moved = nebulaContact(scenario, { ...st2, fleet: moved0 }, r.shipUpdates ?? [], new Set((r.statusUpdates ?? []).map((x) => x.ship.toLowerCase())));
         const base = { ...st2, fleet: moved, cast: [...hit.cast, ...(r.newCharacters ?? []).filter((c) => !hit.cast.some((x) => x.name === c.name))] };
         const after = applyEffects(applyEffects(base, r.outcome.effects, stage.id, byId, u.key, scenario), u.afterEffects, stage.id, byId, u.key, scenario);
         const t: Transmission = {
