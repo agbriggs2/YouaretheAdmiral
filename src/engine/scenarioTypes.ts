@@ -196,7 +196,7 @@ export interface ArrivalPlan {
    * larger ships by size (capital and cruiser together), status and total rating, then frigates by rating; odds 50 / 30 / 20 by slot;
    * "non-combat": a random non-combat ship. arriveAt: hours; at: a location id (default the starbase).
    */
-  holdBack?: { pick: "most-capable" | "non-combat"; reason: string; arriveAt: number; at?: string; task?: string }[];
+  holdBack?: { pick: "most-capable" | "non-combat"; reason: string; arriveAt: number; at?: string; task?: string; /** Tag the held ship, so scenes can name it ({ship:tag}) or select it. */ tag?: string }[];
   waves: { size?: number; arriveAt: number; label: string }[];   // the last wave takes whatever remains
   prompt: string;                // shown above the wave choice
 }
@@ -291,7 +291,7 @@ export interface GameEvent {
   title: string;
   conditions?: Condition[];      // empty or absent = always happens
   from?: string;                 // who delivers it: "Starfleet Command", "Lysaran Court"…
-  text: string;                  // what the player is told; {lost} = ships removed by this event's onEnter
+  text: string;                  // what the player is told; {lost} = ships removed by this event's onEnter; {ship:tag} = the ship with that tag
   onEnter?: Effect[];            // effects applied before the player responds
   prompts: Prompt[];             // usually one free-text order prompt
   outcomes: Outcome[];

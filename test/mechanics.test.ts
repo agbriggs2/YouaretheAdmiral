@@ -192,5 +192,19 @@ ok(hit.departed.some((d) => d.name === "Kestrel" && d.fate === "destroyed"), "th
   ok(!o.hokulea && !o.constellation && !o.merced && !!a.hokulea, "retired classes not offered in 2380");
 }
 
+
+// ── Hold-back tag: saved ships get it on load ──
+{
+  const { migrate, newGame, fillShipNames } = await import("../src/engine/state");
+  const { sectorOmicron } = await import("../src/scenarios/sectorOmicron");
+  const { shipsByIdFor } = await import("../src/data/ships");
+  const byId = shipsByIdFor(sectorOmicron.shipRoster);
+  const rule = sectorOmicron.resources!.fleet!.arrival!.holdBack![0];
+  const g = { ...newGame(sectorOmicron), fleet: [{ uid: "a", classId: "nebula", name: "USS Test", assignment: "", mission: "", justification: "", addedIn: "q1-fleet", unavailable: { reason: rule.reason, since: 0, until: rule.arriveAt, returnTo: "south" } }] };
+  const m = migrate(sectorOmicron, g as any, byId);
+  ok(!!m.fleet[0].tags?.includes("late-arrival"), "old save's held ship gets the late-arrival tag");
+  ok(fillShipNames("{ship:late-arrival} arrives", m, byId) === "the USS Test (Nebula class) arrives", "scene names the tagged ship");
+}
+
 console.log(fails ? `\n${fails} FAILED` : "\nAll passed");
 process.exit(fails ? 1 : 0);

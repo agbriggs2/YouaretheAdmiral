@@ -1,4 +1,4 @@
-# Sector Omicron: scene plan (draft 3; Questions One and Two built)
+# Sector Omicron: scene plan (draft 3; Questions One to Three built)
 
 For critique before building. It is Andrew's scenario with the four agreed changes:
 
@@ -229,6 +229,17 @@ The board shows **tracked contacts** with ETAs: the Hrattorian task force, the T
 - Ambassador Dorran raises the roughly 1,000 D'Noth on Miriam's World; 43 hours remain.
 - The prompt: your response, and a rescue plan.
 - The GM is told the evacuation capacity of every ship, and when each could reach Miriam's World.
+
+**Built (v0.3).** Notes from the build:
+
+- Short prompts throughout. Each scene's reply is brief.
+- `q3-launch` has variants: with `ferengi-tip`, the text opens by noting Pelk's gossip was right; with `expedition = starfleet`, Hrattoria cites the survey data "brought home aboard one of your own ships". Its outcome sets `mw-away` (true if an away team was sent), which Q4's elders scene branches on.
+- `q3-torveth` sets `primary-threat` (both, hrattoria, torveth); Suuvek's courier is sent to Miriam's World at maximum warp by the GM.
+- `q3-nebula` (T+6) runs only if `nebula = tracked`; the report is the latest track, whoever made it.
+- `q3-explorer` names the held-back ship (tagged `late-arrival` in Q1) and sets `late-arrival` (miriam, dnoth, elsewhere).
+- `q3-dnoth` shows the evacuation capacity at Miriam's World and who can reach it within 43 hours; sets `rescue-plan` (planned, short, declined). Q4 decides the actual rescue from capacity present.
+- No standing changes in Q3: its consequences land in Q4.
+- Contacts: the Hrattorian task force and the Torvethi squadron (both arrive T+67), and the nebula squadron if tracked.
 
 ### Question Four: Zero hour (T+63 to T+67)
 

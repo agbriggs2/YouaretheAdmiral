@@ -177,7 +177,9 @@ export function migrate(s: Scenario, state: GameState, byId?: Record<string, Shi
   for (const t of st.transmissions) {
     for (const m of t.body.matchAll(/Captain ([A-Z][a-z]+ [A-Z][a-z'-]+)(?:,| of the| of) (USS [A-Z][A-Za-z]+(?: [A-Z][a-z]+)?)/g)) named[m[2]] ??= m[1];
   }
-  const fleet: FleetShip[] = st.fleet.map((f) => ({ ...f, captain: f.captain ?? named[f.name], task: f.task ?? (f.assignment || undefined) }));
+  // Ships held back before hold-back rules carried a tag get it now (matched by the rule's reason or task).
+  const holdTag = (f: FleetShip) => (s.resources?.fleet?.arrival?.holdBack ?? []).find((r) => r.tag && !f.tags?.includes(r.tag) && (f.unavailable?.reason === r.reason || (!!r.task && f.task === r.task)))?.tag;
+  const fleet: FleetShip[] = st.fleet.map((f) => { const t = holdTag(f); return { ...f, captain: f.captain ?? named[f.name], task: f.task ?? (f.assignment || undefined), ...(t ? { tags: [...(f.tags ?? []), t] } : {}) }; });
   const departedAll = st.departed.map((d) => ({ ...d, fate: d.fate ?? (/destroyed|lost with all hands/i.test(d.reason) ? "destroyed" as const : "reassigned" as const) }));
   // Reassigned ships are now kept on the board as unavailable, not removed.
   const departed = departedAll.filter((d) => d.fate === "destroyed");
@@ -186,6 +188,14 @@ export function migrate(s: Scenario, state: GameState, byId?: Record<string, Shi
   const regs = new Set([...fleet, ...departed].map((f) => f.registry ?? "").filter(Boolean));
   const departedReg = departed.map((d) => { const r = d.registry ?? newRegistry(byId?.[d.classId], regs); if (r) regs.add(r); return { ...d, registry: r }; });
   return { ...st, departed: departedReg, fleet: crewShips(s, { ...st, fleet, departed: departedReg }, fleet, byId) };
+}
+
+/** Fill a scene's {ship:tag} placeholders with the tagged ship's name and class. */
+export function fillShipNames(text: string, state: GameState, byId: Record<string, ShipClass>): string {
+  return text.replace(/\{ship:([a-z0-9-]+)\}/g, (_m, tag: string) => {
+    const f = state.fleet.find((x) => x.tags?.includes(tag)) ?? state.departed.find((x) => x.tags?.includes(tag));
+    return f ? `the ${f.name} (${byId[f.classId]?.name ?? f.classId} class)` : "one of your ships";
+  });
 }
 
 /** Authored cast whose scene has opened, plus everyone the GM has introduced. */

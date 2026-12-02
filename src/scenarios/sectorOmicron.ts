@@ -14,7 +14,7 @@ import { ROSTER_2380 } from "../data/rosters";
  *   (52.7 h at warp 9, against 55 h available in Question Three).
  * The Federation border runs from x 11.0 at the northern edge to x 10.5 at the southern edge.
  *
- * Built question by question; this build holds Questions One and Two.
+ * Built question by question; this build holds Questions One to Three.
  */
 const DAY = 24;
 const T0 = 45 * DAY; // Question Three: the Hrattorian launch
@@ -22,7 +22,7 @@ const T0 = 45 * DAY; // Question Three: the Hrattorian launch
 export const sectorOmicron: Scenario = {
   id: "sector-omicron",
   title: "Sector Omicron",
-  version: "0.2",
+  version: "0.3",
   incomplete: true,
   complexity: "medium",
   source: { name: "You're the Admiral — Sector Omicron (original scenario)", author: "Andrew Briggs" },
@@ -178,7 +178,7 @@ export const sectorOmicron: Scenario = {
         from: "Starbase 14",
         prompt: "Movement orders. Your ships are mustering at Starbase 14, one week out, and will proceed to the sector in two groups. Designate the four to sail with the first; the remainder follow two weeks later.",
         holdBack: [
-          { pick: "most-capable", reason: "completing a refit at Starbase 14; expected to join you by the southern lanes in about six weeks", arriveAt: T0 + 12, at: "south", task: "Refit complete; joining via the southern lanes" },
+          { pick: "most-capable", reason: "completing a refit at Starbase 14; expected to join you by the southern lanes in about six weeks", arriveAt: T0 + 12, at: "south", task: "Refit complete; joining via the southern lanes", tag: "late-arrival" },
           { pick: "non-combat", reason: "detained at Starbase 14 pending settlement of a cargo dispute with Ferengi traders; expected in about two months", arriveAt: 66 * DAY, at: "dnoth", task: "Released at last from Starbase 14" },
         ],
         waves: [
@@ -351,6 +351,123 @@ export const sectorOmicron: Scenario = {
         },
       ],
     },
+    // ── Question Three ───────────────────────────────────
+    // T0 = day 45. Short, rapid-fire scenes: both fleets launch for Miriam's World and arrive at T+67.
+    {
+      id: "q3",
+      atDay: 45,
+      title: "Question Three: The Fleets Move",
+      briefing:
+        "Day 45. Four weeks have passed quietly. The rest of your ships arrived from Starbase 14 on day 21, and Ambassador Suuvek has spent the time between the two capitals. It is just past midnight, station time.",
+      secrets: [
+        {
+          id: "hrattorian-claim",
+          truth: "The ruins on Miriam's World are genuine, Hrattorian, and several thousand years old: a colony of an ancient Hrattorian state, abandoned long before the sect arrived. The claim is legally plausible but morally thin: nobody on Hrattoria has lived there for millennia, and 4,500 people live there now.",
+          coverStory: "Hrattoria claims the ruins in the colony's hills prove Miriam's World is ancestral Hrattorian territory. Nobody outside Hrattoria has examined them.",
+          introducedIn: "q3:q3-launch",
+        },
+        {
+          id: "mw-contact",
+          truth: "Miriam's World did not call the Torveth: Brother Tavin Oru of the Kindred did, on the settlers' emergency transmitter, without the elders' knowledge. He would not let Hrattoria take the colony, and he would not ask the Federation for anything.",
+          coverStory: "Torven II says Miriam's World asked for its protection. The elders have not confirmed it.",
+          introducedIn: "q3:q3-torveth",
+        },
+      ],
+      events: [
+        {
+          id: "q3-launch",
+          atHours: 0,
+          title: "Launch",
+          from: "Starbase operations",
+          text: "0000 hours. D'Noth traffic control and your long-range sensors report a Hrattorian task force leaving Hrattoria: two Hrotai-class cruisers, four Hrellis-class destroyers and a column of transports, on course for Miriam's World at warp 5. They will arrive in 67 hours. Minutes later the junta broadcasts a proclamation: Miriam's World is ancestral Hrattorian territory, lost in antiquity, and will be restored to the Hrattorian state; its inhabitants will be protected. As proof it cites the ruins in the colony's hills, and the survey its archaeologists completed there.",
+          variants: [
+            { id: "tip-starfleet", conditions: [{ flag: "ferengi-tip", equals: true }, { flag: "expedition", equals: "starfleet" }],
+              text: "0000 hours. It is what DaiMon Pelk's dockside gossip foretold: the transports Hrattoria requisitioned were troopships. D'Noth traffic control and your long-range sensors report a Hrattorian task force leaving Hrattoria: two Hrotai-class cruisers, four Hrellis-class destroyers and a column of transports, on course for Miriam's World at warp 5. They will arrive in 67 hours. Minutes later the junta broadcasts a proclamation: Miriam's World is ancestral Hrattorian territory, lost in antiquity, and will be restored to the Hrattorian state; its inhabitants will be protected. As proof it cites the ruins in the colony's hills, and the survey data its archaeologists brought home last month aboard one of your own ships." },
+            { id: "tip", conditions: [{ flag: "ferengi-tip", equals: true }],
+              text: "0000 hours. It is what DaiMon Pelk's dockside gossip foretold: the transports Hrattoria requisitioned were troopships. D'Noth traffic control and your long-range sensors report a Hrattorian task force leaving Hrattoria: two Hrotai-class cruisers, four Hrellis-class destroyers and a column of transports, on course for Miriam's World at warp 5. They will arrive in 67 hours. Minutes later the junta broadcasts a proclamation: Miriam's World is ancestral Hrattorian territory, lost in antiquity, and will be restored to the Hrattorian state; its inhabitants will be protected. As proof it cites the ruins in the colony's hills, and the survey its archaeologists completed there." },
+            { id: "starfleet", conditions: [{ flag: "expedition", equals: "starfleet" }],
+              text: "0000 hours. D'Noth traffic control and your long-range sensors report a Hrattorian task force leaving Hrattoria: two Hrotai-class cruisers, four Hrellis-class destroyers and a column of transports, on course for Miriam's World at warp 5. They will arrive in 67 hours. Minutes later the junta broadcasts a proclamation: Miriam's World is ancestral Hrattorian territory, lost in antiquity, and will be restored to the Hrattorian state; its inhabitants will be protected. As proof it cites the ruins in the colony's hills, and the survey data its archaeologists brought home last month aboard one of your own ships." },
+          ],
+          prompts: [
+            { id: "q3-redeploy", kind: "free-text", short: true, text: "How do you redeploy?" },
+            { id: "q3-mw", kind: "free-text", short: true, text: "What do you do about Miriam's World? There is no hailing the colony: it takes an away team." },
+            { id: "q3-secure", kind: "free-text", short: true, text: "How do you secure D'Noth?" },
+          ],
+          defaultOutcomeId: "no-away",
+          gmNotes: "Short reply, from your operations officer or Carvalho, acknowledging the orders. Hrattoria answers no hails about the fleet beyond repeating the proclamation. The transports carry troops. Do not reveal the hrattorian-claim secret: nobody outside Hrattoria has examined the ruins. If the admiral sends an away team to Miriam's World, the ship must get there first; say when, and do not play out the meeting with the elders (that comes later).",
+          outcomes: [
+            { id: "away", label: "Away team sent", criteria: "Sends a ship to put an away team down on Miriam's World to speak to the elders.", effects: [{ type: "set-flag", flag: "mw-away", value: true }], reactions: "Orders acknowledged; the away team is on its way." },
+            { id: "no-away", label: "No away team", criteria: "Does not send anyone down to the colony.", effects: [{ type: "set-flag", flag: "mw-away", value: false }], reactions: "Orders acknowledged." },
+          ],
+        },
+        {
+          id: "q3-torveth",
+          atHours: 0.5,
+          title: "Torven II answers",
+          from: "Countess Renna Tal, Torvethi foreign minister",
+          text: "Torven II answers within the half hour. Countess Renna Tal, the Torvethi foreign minister, addresses you directly: \"Miriam's World has asked the Kingdom for protection, Admiral, and the Kingdom will give it.\" Four Royal Warrants are leaving Torven II at warp 6.5; they too will reach Miriam's World in about 67 hours. Close behind comes a signal from Starfleet Command: prevent a conflict, safeguard D'Noth, and minimize losses. Ambassador Suuvek reports that he is setting course for Miriam's World at maximum warp.",
+          prompts: [
+            { id: "q3-threat", kind: "free-text", short: true, text: "Who is the primary threat?" },
+            { id: "q3-redeploy2", kind: "free-text", short: true, text: "Any further redeployment?" },
+            { id: "q3-suuvek", kind: "free-text", short: true, text: "What do you ask of Ambassador Suuvek?" },
+          ],
+          defaultOutcomeId: "both",
+          gmNotes: "Royal Warrants are carriers, each with 12 fighters. Countess Tal will not say who on Miriam's World asked; the elders have not confirmed it (that is all anyone knows). Give Suuvek's courier a ship update: destination miriam, speed maximum, unless the admiral's request changes his mind; he arrives in 13 to 20 hours depending on where he is. His answer to the admiral's request comes in character, as a mediator: he will do what serves the peace, and says so.",
+          outcomes: [
+            { id: "both", label: "Even-handed", criteria: "Treats both powers as threats to the peace, or names the risk of their collision as the threat.", effects: [{ type: "set-flag", flag: "primary-threat", value: "both" }], reactions: "Acknowledged." },
+            { id: "hrattoria", label: "Hrattoria", criteria: "Names Hrattoria as the primary threat.", effects: [{ type: "set-flag", flag: "primary-threat", value: "hrattoria" }], reactions: "Acknowledged." },
+            { id: "torveth", label: "Torveth", criteria: "Names Torveth as the primary threat.", effects: [{ type: "set-flag", flag: "primary-threat", value: "torveth" }], reactions: "Acknowledged." },
+          ],
+        },
+        {
+          id: "q3-nebula",
+          atHours: 6,
+          title: "The nebula squadron",
+          conditions: [{ flag: "nebula", equals: "tracked" }],
+          from: "Sensor report from the Azul Nebula",
+          text: "T+6. The latest track on the Azul Nebula: since Torven II's announcement, the three Royal Warrants inside have gone completely silent. No transmissions, no movement. They are still there.",
+          prompts: [{ id: "q3-nebula-orders", kind: "free-text", short: true, text: "Any orders regarding the nebula squadron?" }],
+          defaultOutcomeId: "noted",
+          gmNotes: "The report comes from whichever ship is still watching the nebula; if the ship that tracked the squadron has since left (for example, Suuvek's courier bound for Miriam's World), it is the last track it sent before leaving, confirmed by the starbase's long-range sensors. The squadron stays where it is unless something forces it to move. It does not answer hails.",
+          outcomes: [{ id: "noted", label: "Noted", criteria: "Any response.", reactions: "Acknowledged." }],
+        },
+        {
+          id: "q3-explorer",
+          atHours: 12,
+          title: "The late arrival",
+          from: "Your late-arriving ship",
+          text: "T+12. Her refit complete, {ship:late-arrival} drops out of warp at the southern crossing, where the border meets the sector's southern edge, and reports ready for orders. Miriam's World is about nine light-years away; D'Noth slightly nearer. Both fleets reach Miriam's World in 55 hours.",
+          prompts: [{ id: "q3-explorer-orders", kind: "free-text", short: true, text: "Where does she go, and what is her mission?" }],
+          facts: [{ kind: "reach", at: "miriam", withinHours: 55 }],
+          defaultOutcomeId: "elsewhere",
+          gmNotes: "Give this ship a ship update with the destination and speed the orders call for. From the southern crossing it can reach Miriam's World before the fleets only at warp 9 or above; say plainly if the orders send it too slowly to arrive in time.",
+          outcomes: [
+            { id: "miriam", label: "To Miriam's World", criteria: "Sent to Miriam's World.", effects: [{ type: "set-flag", flag: "late-arrival", value: "miriam" }], reactions: "Acknowledged, with her arrival time." },
+            { id: "dnoth", label: "To D'Noth", criteria: "Sent to D'Noth or the starbase.", effects: [{ type: "set-flag", flag: "late-arrival", value: "dnoth" }], reactions: "Acknowledged, with her arrival time." },
+            { id: "elsewhere", label: "Elsewhere", criteria: "Sent anywhere else, or held where she is.", effects: [{ type: "set-flag", flag: "late-arrival", value: "elsewhere" }], reactions: "Acknowledged." },
+          ],
+        },
+        {
+          id: "q3-dnoth",
+          atHours: 24,
+          title: "The settlers",
+          from: "Ambassador Velth Dorran of D'Noth",
+          text: "T+24. Ambassador Dorran comes to you in person. About a thousand D'Noth still live among the settlers on Miriam's World, and in 43 hours two fleets will meet over their heads. \"D'Noth asks the Federation to bring them out before then, Admiral.\" On the settlers' transmitter, Maret Venn says most of them want to leave. Not all.",
+          prompts: [{ id: "q3-rescue", kind: "free-text", short: true, text: "What is your response, and your rescue plan?" }],
+          facts: [
+            { kind: "evacuation", at: "miriam", need: 1000 },
+            { kind: "reach", at: "miriam", withinHours: 43 },
+          ],
+          defaultOutcomeId: "short",
+          gmNotes: "Use the evacuation capacities and travel times given. Whether the rescue succeeds is decided later, by the capacity actually at Miriam's World in time; here, judge the plan and give the ships their orders. The elders will not stop settlers leaving, but still forbid transporters and shuttles on the ground (unless the admiral already won their leave during the fever). The Kindred among the settlers will refuse to go; do not explain why.",
+          outcomes: [
+            { id: "planned", label: "Rescue planned", criteria: "Sends enough evacuation capacity to reach Miriam's World before the fleets, with a workable plan.", effects: [{ type: "set-flag", flag: "rescue-plan", value: "planned" }], reactions: "Dorran is grateful; Venn begins gathering the settlers." },
+            { id: "short", label: "Short or late", criteria: "Sends too little capacity, or ships that cannot arrive in time.", effects: [{ type: "set-flag", flag: "rescue-plan", value: "short" }], reactions: "Dorran thanks the admiral but asks, pointedly, whether it will be enough." },
+            { id: "declined", label: "Declined", criteria: "Refuses or defers the rescue.", effects: [{ type: "set-flag", flag: "rescue-plan", value: "declined" }], reactions: "Dorran is stunned, and says D'Noth will not forget it." },
+          ],
+        },
+      ],
+    },
   ],
   cast: [
     { name: "Ambassador Suuvek", role: "Federation Council mediator (Vulcan)", introducedIn: "q2:q2-suuvek" },
@@ -358,8 +475,12 @@ export const sectorOmicron: Scenario = {
     { name: "Maret Venn", role: "Spokeswoman for the D'Noth settlers on Miriam's World", introducedIn: "q2:q2-settlers" },
     { name: "Elder Josiah Pell", role: "Elder of Miriam's World", introducedIn: "q2:q2-settlers" },
     { name: "DaiMon Pelk", role: "Ferengi trader, marauder Kevrat", introducedIn: "q2:q2-ferengi" },
+    { name: "Countess Renna Tal", role: "Torvethi foreign minister", introducedIn: "q3:q3-torveth" },
   ],
   contacts: [
+    { id: "hrattorian-force", name: "Hrattorian task force", factionId: "hrattoria", description: "2 Hrotai-class cruisers, 4 Hrellis-class destroyers and troop transports", legs: [{ from: "hrattoria", to: "miriam", departAt: T0, arriveAt: T0 + 67 }], visibleFrom: T0, visibleUntil: T0 + 67 },
+    { id: "torvethi-squadron", name: "Torvethi squadron", factionId: "torveth", description: "4 Royal Warrant-class carriers, 12 fighters each", legs: [{ from: "torven", to: "miriam", departAt: T0 + 0.5, arriveAt: T0 + 67 }], visibleFrom: T0 + 0.5, visibleUntil: T0 + 67 },
+    { id: "nebula-squadron", name: "Torvethi nebula squadron", factionId: "torveth", description: "3 Royal Warrant-class carriers, silent, holding station", legs: [{ from: "azul", to: "azul", departAt: 17 * DAY, arriveAt: 17 * DAY }], visibleFrom: T0, visibleUntil: T0 + 67, conditions: [{ flag: "nebula", equals: "tracked" }] },
     { id: "kevrat", name: "Ferengi marauder", description: "trading at D'Noth", ships: [{ classId: "dkora", name: "Kevrat" }], legs: [{ from: "hrattoria", to: "dnoth", departAt: 19 * DAY - 40, arriveAt: 19 * DAY }], visibleFrom: 19 * DAY - 40, visibleUntil: 23 * DAY },
   ],
   gm: {

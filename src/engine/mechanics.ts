@@ -65,7 +65,7 @@ export function holdBack(plan: ArrivalPlan, state: GameState, byId: ById, rand: 
   const now = state.clock ?? 0;
   return state.fleet.map((f) => {
     const rule = held.get(f.uid);
-    return rule ? { ...f, unavailable: { reason: rule.reason, since: now, until: rule.arriveAt, returnTo: rule.at ?? state.starbase.locationId }, location: undefined, task: rule.task } : f;
+    return rule ? { ...f, unavailable: { reason: rule.reason, since: now, until: rule.arriveAt, returnTo: rule.at ?? state.starbase.locationId }, location: undefined, task: rule.task, ...(rule.tag ? { tags: [...new Set([...(f.tags ?? []), rule.tag])] } : {}) } : f;
   });
 }
 

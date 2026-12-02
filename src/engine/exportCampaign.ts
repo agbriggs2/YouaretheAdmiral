@@ -1,7 +1,7 @@
 import type { Prompt, Scenario } from "./scenarioTypes";
 import type { ShipClass } from "./shipTypes";
 import type { GameState, Transmission } from "./state";
-import { activeFactions, locationName, readLines, standingLabel } from "./state";
+import { activeFactions, fillShipNames, locationName, readLines, standingLabel } from "./state";
 
 /* The campaign as a readable record: each scene, the admiral's orders and the replies. */
 
@@ -40,7 +40,7 @@ function sections(s: Scenario, state: GameState, byId: Record<string, ShipClass>
       const reply = state.transmissions.find((t) => t.stageId === st.id && t.eventId === ev.id);
       if (!reply) continue;
       const lost = state.departed.filter((d) => d.lostIn === `${st.id}:${ev.id}`).map((d) => `the ${d.name} (${byId[d.classId]?.name} class)`);
-      items.push({ heading: ev.title, from: ev.from, scene: ev.text.replace("{lost}", lost.join(" and ") || "one of your ships"), orders: ev.prompts.map((p) => ({ q: p.text, a: answer(s, state, p, byId) })), reply });
+      items.push({ heading: ev.title, from: ev.from, scene: fillShipNames(ev.text.replace("{lost}", lost.join(" and ") || "one of your ships"), state, byId), orders: ev.prompts.map((p) => ({ q: p.text, a: answer(s, state, p, byId) })), reply });
     }
     out.push({ stage: st.title, briefing: st.briefing, items });
   });

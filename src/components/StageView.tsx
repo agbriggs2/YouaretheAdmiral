@@ -4,7 +4,7 @@ import type { ShipClass } from "../engine/shipTypes";
 import { isCombatVessel, isSingleOnly } from "../engine/shipTypes";
 import type { GameState, Transmission } from "../engine/state";
 import type { RequestLine } from "../engine/state";
-import { classesIn, advanceClock, activeFactions, moveShips, allocateFleet, applyEffects, checkAssignments, conditionsMet, crewShips, grantChance, makeAvailable, makeUnavailable, readLines, standingChanges, standingLabel, uid } from "../engine/state";
+import { classesIn, fillShipNames, advanceClock, activeFactions, moveShips, allocateFleet, applyEffects, checkAssignments, conditionsMet, crewShips, grantChance, makeAvailable, makeUnavailable, readLines, standingChanges, standingLabel, uid } from "../engine/state";
 import { saveUndo, readUndo, clearUndo } from "../engine/dev";
 import { AssignedFleet } from "./AssignedFleet";
 import { resolve, writeReview } from "../engine/gm";
@@ -155,7 +155,7 @@ export function StageView({ scenario, stage, state, byId, setState, onContinue, 
   const complete = (u: Unit) => !!state.submitted[u.key] && (added(u).length === 0 || checkAssignments(added(u)).ok);
   const lostText = (u: Unit, text: string) => {
     const names = state.departed.filter((d) => d.lostIn === u.key).map((d) => `the ${d.name} (${byId[d.classId]?.name ?? d.classId} class)`);
-    return text.replace("{lost}", names.length ? names.join(" and ") : "one of your ships");
+    return fillShipNames(text.replace("{lost}", names.length ? names.join(" and ") : "one of your ships"), state, byId);
   };
   const firstOpen = units.findIndex((u) => !complete(u));
   const allDone = firstOpen === -1;
