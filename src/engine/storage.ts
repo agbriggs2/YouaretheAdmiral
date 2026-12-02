@@ -36,8 +36,9 @@ export async function loadGame(scenarioId: string): Promise<GameState | null> {
   const fromDb = (async () => {
     const ref = await dbDoc(scenarioId);
     if (!ref) return null;
-    const v = unwrap(await ref.get()) as { state?: string } | null;
-    return v?.state ? (JSON.parse(v.state) as GameState) : null;
+    const v = unwrap(await ref.get()) as { state?: string | GameState } | null;
+    // Saved as a JSON string by the game; an object is accepted too (a save repaired by hand).
+    return v?.state ? (typeof v.state === "string" ? (JSON.parse(v.state) as GameState) : v.state) : null;
   })().catch(() => null);
   const db = await Promise.race([fromDb, timeout]);
   if (db) return db;
