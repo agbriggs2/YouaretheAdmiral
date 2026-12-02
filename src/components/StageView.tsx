@@ -4,10 +4,10 @@ import type { ShipClass } from "../engine/shipTypes";
 import { isCombatVessel, isSingleOnly } from "../engine/shipTypes";
 import type { GameState, Transmission } from "../engine/state";
 import type { RequestLine } from "../engine/state";
-import { classesIn, fillShipNames, advanceClock, activeFactions, moveShips, allocateFleet, applyEffects, checkAssignments, conditionsMet, crewShips, grantChance, makeAvailable, makeUnavailable, readLines, standingChanges, standingLabel, uid } from "../engine/state";
+import { classesIn, fillShipNames, placeShips, advanceClock, activeFactions, moveShips, allocateFleet, applyEffects, checkAssignments, conditionsMet, crewShips, grantChance, makeAvailable, makeUnavailable, readLines, standingChanges, standingLabel, uid } from "../engine/state";
 import { saveUndo, readUndo, clearUndo } from "../engine/dev";
 import { AssignedFleet } from "./AssignedFleet";
-import { resolve, writeReview } from "../engine/gm";
+import { catchUp, resolve, writeReview } from "../engine/gm";
 import { applyLosses, factLines, pickVariant, playedEvent, variantFlag } from "../engine/mechanics";
 import { unitTime } from "../engine/travel";
 
@@ -223,8 +223,44 @@ export function StageView({ scenario, stage, state, byId, setState, onContinue, 
     }
   };
 
+  // Between questions: when the clock jumps (three days or more) into a later stage, the GM first settles
+  // what the admiral's standing orders led to in the gap, before the stage's first scene opens.
+  const stageStart = (stage.atDay ?? 0) * 24;
+  const intervalKey = `${stage.id}:interval`;
+  const needInterval = scenario.stages.indexOf(stage) >= 2 && !state.submitted[intervalKey]
+    && !units.some((u) => state.submitted[`${u.key}:seen`]) && state.intervalFrom !== undefined && stageStart - state.intervalFrom >= 72;
+  const [intervalBusy, setIntervalBusy] = useState(false);
+  const [intervalError, setIntervalError] = useState("");
+  const runInterval = async () => {
+    setIntervalBusy(true);
+    setIntervalError("");
+    try {
+      const from = state.intervalFrom ?? state.clock ?? 0;
+      const r = await catchUp(scenario, advanceClock(scenario, state, stageStart), byId, stage, from);
+      setState((s0) => {
+        let s = advanceClock(scenario, s0, stageStart);
+        const byName = (n: string) => new Set(s.fleet.filter((f) => f.name.toLowerCase() === n.toLowerCase()).map((f) => f.uid));
+        for (const su of r.statusUpdates) {
+          s = { ...s, fleet: su.available ? makeAvailable(scenario, s, byName(su.ship)) : makeUnavailable(s, byName(su.ship), su.reason ?? "Out of contact", su.hours) };
+        }
+        s = { ...s, fleet: placeShips(scenario, s, r.placements) };
+        const t: Transmission = { stageId: stage.id, eventId: "interval", outcomeId: "interval", outcomeLabel: "Between questions", from: r.from, subject: r.subject, body: r.body, offline: r.offline, changes: [] };
+        return { ...s, transmissions: [...s.transmissions, t], submitted: { ...s.submitted, [intervalKey]: true } };
+      });
+    } catch (e) {
+      setIntervalError(errorText(e));
+    } finally {
+      setIntervalBusy(false);
+    }
+  };
+  useEffect(() => {
+    if (needInterval && !intervalBusy && !intervalError) void runInterval();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needInterval, stage.id]);
+  const interval = state.transmissions.find((t) => t.stageId === stage.id && t.eventId === "interval");
+
   // Entry effects (e.g. a ship lost before the player responds) apply once, when the unit opens.
-  const openUnit = units[firstOpen];
+  const openUnit = needInterval ? undefined : units[firstOpen];
   const openKey = openUnit?.key;
   useEffect(() => {
     // Opening a scene moves the sector clock to its time; ships whose journeys are done arrive.
@@ -290,6 +326,21 @@ export function StageView({ scenario, stage, state, byId, setState, onContinue, 
             <ul>{departedHere.map((d) => <li key={d.uid}><b>{d.name}</b> ({byId[d.classId]?.name} class) · {d.reason}</li>)}</ul>
           </div>
         )}
+        {interval && (
+          <div className="interval">
+            <h3 className="sub">In the meantime</h3>
+            <p className="muted small">{interval.from}</p>
+            {interval.body.split(/\n+/).map((para, i) => <p key={i}>{para}</p>)}
+          </div>
+        )}
+        {needInterval && (
+          <div className="interval">
+            <h3 className="sub">In the meantime</h3>
+            {intervalError
+              ? <p className="error">{intervalError} <button type="button" className="btn small" onClick={() => void runInterval()}>Try again</button></p>
+              : <p className="muted">Your staff are catching up on what happened since the last orders…</p>}
+          </div>
+        )}
         {units.length > 1 && (
           <ol className="unit-steps">
             {units.map((u, i) => <li key={u.key} className={complete(u) ? "done" : i === firstOpen ? "now" : ""}>{u.title}</li>)}
@@ -297,7 +348,7 @@ export function StageView({ scenario, stage, state, byId, setState, onContinue, 
         )}
       </section>
 
-      {units.map((u, i) => {
+      {!needInterval && units.map((u, i) => {
         if (i > firstOpen && firstOpen !== -1) return null;
         const done = !!state.submitted[u.key];
         const reply = state.transmissions.find((t) => t.stageId === stage.id && t.eventId === u.eventId);

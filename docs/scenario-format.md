@@ -1,4 +1,4 @@
-# Scenario Format — v0.8
+# Scenario Format — v0.9
 
 ## Principles
 - **Scenarios are authored, not improvised.** During play the AI GM reads the player's orders, picks one of the authored **outcomes** for each event, applies that outcome's **effects**, and writes in-character replies.
@@ -134,6 +134,14 @@ Added for Sector Omicron. The test scenario "Engine test" (shown in the menu onl
 - **Battles.** An outcome with `losses: { at, maxDestroyed }` is a battle. The GM judges the fight against the authored outcomes and names the Starfleet ships destroyed or damaged. The engine applies losses only to ships actually at that place, and caps them: any destroyed beyond the cap become damaged. Losses are applied before the GM's ship moves.
 - **Tracked contacts** (`contacts`). Foreign forces with timed legs between locations. While visible (from a time onward, and while their conditions hold), they show on the board and the map with their arrival times, and the GM gets them as exact.
 - **Map art** (`setting.map`). The schematic map is drawn from each location's coordinates (34 px per light-year), plus the scenario's own scenery: shaded regions and border edges, nebulae, trade lanes, labels and extra stars.
+
+## Between questions (v0.9)
+- **Catch-up pass.** When the clock jumps three days or more into the third question or later, the GM makes one call before the first scene opens. It sees the gap, every ship's position and task, and the admiral's orders and replies from the last question.
+- **What it may do:** settle what those standing orders led to in the gap. That means reliefs and hand-overs once ships meet, "once X, then Y" orders, returns after a task, and requests to a ship commanded by someone else (decided as that commander would). A ship out of contact gets orders only when a ship or message could reach it.
+- **What it may not do:** add plot (no events, discoveries, contacts, moves by other powers, losses or standing changes).
+- **Result:** ships are placed where they ended up (no journey, the time has passed), out-of-contact ships can stay unavailable, and a short note from the chief of staff appears under the briefing as "In the meantime". It is kept with the record and exported with the campaign.
+- **Timing:** the game records when the last question ended (`intervalFrom`); timed journeys and held ships due back are settled by the engine before the GM call.
+- **Other v0.9 additions:** hold-back rules can tag the held ship (`tag`), and scene text can name a tagged ship with `{ship:tag}`; a fact's `at` can be `"starbase"`; a ship choice can be limited to combat vessels (`combatOnly`) and exclude the flagship (`notFlagship`); a scenario built question by question is marked `incomplete`, so its last built stage does not end with the posting review; status and rarity come from the scenario's ship roster (`shipRoster`).
 
 ## Schema (TypeScript)
 The authoritative schema is `src/engine/scenarioTypes.ts` in the repo. As of v0.8:

@@ -157,7 +157,7 @@ export default function App({ scenario: S, onExit }: { scenario: Scenario; onExi
       // Weeks pass between questions: the clock moves on and ships whose journeys are done arrive.
       const arrived = advanceClock(S, { ...s, fleet: arriveAll(S, s) }, stageTime(st));
       const next = applyEffects(arrived, st.onEnter, st.id, SHIPS_BY_ID, undefined, S);
-      return { ...next, stageIndex: i };
+      return { ...next, stageIndex: i, intervalFrom: s.clock ?? 0 };
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };

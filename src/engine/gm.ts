@@ -345,6 +345,65 @@ Respond with only a JSON object: {"outcomeId": "<one id from the list>", "subjec
   };
 }
 
+// ── Between questions: what happened while the clock jumped ──
+
+export interface Placement { ship: string; at: string; task: string }
+
+/**
+ * When the clock jumps between questions, the GM settles what the admiral's standing orders led to
+ * in the gap: journeys finished, reliefs and hand-overs carried out, conditional orders resolved.
+ * It may not add plot: no events, no moves by other powers, nothing the admiral didn't order.
+ */
+export async function catchUp(s: Scenario, state: GameState, byId: ById, stage: Stage, fromHour: number): Promise<{ from: string; subject: string; body: string; placements: Placement[]; statusUpdates: StatusUpdate[]; offline?: boolean }> {
+  const sample = await getSample();
+  const toHour = state.clock ?? 0;
+  if (!sample) return { from: "Your chief of staff", subject: "The intervening weeks", body: "The intervening time passed quietly; your ships carried on with their orders.", placements: [], statusUpdates: [], offline: true };
+  const prev = s.stages[s.stages.indexOf(stage) - 1];
+  const orders = state.transmissions.filter((t) => t.stageId === prev?.id).map((t) => {
+    const ev = prev?.events?.find((e) => e.id === t.eventId);
+    const ps = ev ? ev.prompts : (prev?.prompts ?? []);
+    const ans = ps.map((p) => state.answers[p.id]).filter(Boolean).join(" / ");
+    return `- ${ev?.title ?? "Stage orders"}. Admiral's orders: ${ans.slice(0, 1500)}\n  Reply from ${t.from}: ${t.body.slice(0, 900)}`;
+  }).join("\n");
+  const prompt = `${header(s, state, [])}
+
+${campaignSoFar(s, state, byId)}
+
+${castText(s, state)}
+
+THE GAP
+The last scene took place ${formatClock(fromHour)}. The next stage, "${stage.title}", opens ${formatClock(toHour)}: ${formatDuration(toHour - fromHour)} later. Nothing has been played in between. The game has already finished every timed journey and returned every held ship due back; the fleet list above shows where each ship is now as far as the game knows.
+
+THE ADMIRAL'S ORDERS FROM THE LAST STAGE, AND THE REPLIES
+${orders || "(none)"}
+
+YOUR TASK
+Work out what the admiral's standing orders led to during the gap, and nothing more.
+- Carry out orders that were waiting on something: a relief or hand-over once ships meet, "once X, then Y", a return after a task ends. Do it in the most plausible way and time, given travel times and positions.
+- A ship out of contact (for example, deep in a nebula) gets new orders only when a ship or message can reach it; work out when that would plausibly have happened.
+- A ship COMMANDED BY someone else does what its commander would reasonably do with the admiral's requests and their own business.
+- Ships with nothing pending carry on as they are. A finished task becomes routine station-keeping.
+- Do NOT add plot: no new events, incidents, discoveries, contacts or moves by other powers, no losses, no standing changes, and nothing about what happens next. The next stage's briefing covers the world; you cover only the admiral's own ships.
+
+Then write a short note from the admiral's chief of staff summarising, ship by ship and only where something changed, what happened in the gap (under 120 words, plain text, no headings or bullets; if nothing changed, say so in one sentence).
+
+Respond with only a JSON object: {"from": "<speaker, name and post>", "subject": "<short subject>", "body": "<the note>", "placements": [{"ship": "<exact ship name>", "at": "<location id where the ship is when the stage opens; one of: ${locationIds(s)}>", "task": "<what it is doing now, under 12 words>"}] for every ship whose position or task changed during the gap (an empty list if none), "statusUpdates": [{"ship": "<exact ship name>", "available": false, "reason": "<why>", "hours": <how much longer>}] only for a ship that is still out of contact or out of action when the stage opens, or {"ship": "...", "available": true} for one that came back into contact (an empty list if none)}`;
+  const res = await sample(prompt, { modelTier: "complex", cache: false });
+  const data = parseJson(res.text);
+  const ids = new Set(s.locations.map((l) => l.id));
+  const names = new Set(state.fleet.map((f) => f.name.toLowerCase()));
+  const raw = Array.isArray(data?.placements) ? (data!.placements as Record<string, unknown>[]) : [];
+  const placements = raw.filter((p) => typeof p?.ship === "string" && names.has((p.ship as string).toLowerCase()) && typeof p.at === "string" && ids.has(p.at as string))
+    .map((p) => ({ ship: p.ship as string, at: p.at as string, task: typeof p.task === "string" ? (p.task as string).slice(0, 120) : "" }));
+  return {
+    from: typeof data?.from === "string" ? (data.from as string).slice(0, 90) : "Your chief of staff",
+    subject: typeof data?.subject === "string" ? (data.subject as string) : "The intervening weeks",
+    body: typeof data?.body === "string" ? (data.body as string) : res.text,
+    placements,
+    statusUpdates: extras(s, state, data).statusUpdates,
+  };
+}
+
 // ── End of the sector: a review of the whole posting ──
 
 function campaignRecord(s: Scenario, state: GameState): string {

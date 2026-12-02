@@ -91,6 +91,8 @@ export interface GameState {
   cast: CastMember[];            // people the GM has introduced (authored cast lives in the scenario)
   review?: Transmission;         // end-of-sector review
   clock?: number;                // hours since the posting began
+  /** The clock when the last question ended, set as the next one opens; the gap gets a catch-up pass. */
+  intervalFrom?: number;
 }
 
 export function newGame(s: Scenario): GameState {
@@ -188,6 +190,15 @@ export function migrate(s: Scenario, state: GameState, byId?: Record<string, Shi
   const regs = new Set([...fleet, ...departed].map((f) => f.registry ?? "").filter(Boolean));
   const departedReg = departed.map((d) => { const r = d.registry ?? newRegistry(byId?.[d.classId], regs); if (r) regs.add(r); return { ...d, registry: r }; });
   return { ...st, departed: departedReg, fleet: crewShips(s, { ...st, fleet, departed: departedReg }, fleet, byId) };
+}
+
+/** Put ships where the GM's between-questions catch-up says they ended up (no journey: the time has passed). */
+export function placeShips(s: Scenario, state: GameState, placements: { ship: string; at: string; task: string }[]): FleetShip[] {
+  return state.fleet.map((f) => {
+    const p = placements.find((x) => x.ship.toLowerCase() === f.name.toLowerCase());
+    if (!p || f.unavailable || f.hostileControl || !s.locations.some((l) => l.id === p.at)) return f;
+    return { ...f, location: p.at, route: undefined, destination: undefined, transitSince: undefined, task: p.task || f.task };
+  });
 }
 
 /** Fill a scene's {ship:tag} placeholders with the tagged ship's name and class. */
