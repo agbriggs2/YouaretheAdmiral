@@ -234,6 +234,7 @@ The board shows **tracked contacts** with ETAs: the Hrattorian task force, the T
 **Built (v0.3).** Notes from the build:
 
 - Short prompts throughout. Each scene's reply is brief.
+- **The settlers' transmitter goes silent** shortly before midnight at T0: the Kindred took it after Brother Oru used it to call the Torveth (GM-only; nobody knows who has it). It was the only line to the colony in Q2, so in Q3 reaching the elders, or finding out what happened, takes a ship and an away team. Hails go unanswered. In `q3-dnoth`, D'Noth has had no word from Venn since; she can speak through a Starfleet away team if one has reached the colony.
 - `q3-launch` has variants: with `ferengi-tip`, the text opens by noting Pelk's gossip was right; with `expedition = starfleet`, Hrattoria cites the survey data "brought home aboard one of your own ships". Its outcome sets `mw-away` (true if an away team was sent), which Q4's elders scene branches on.
 - `q3-torveth` sets `primary-threat` (both, hrattoria, torveth); Suuvek's courier is sent to Miriam's World at maximum warp by the GM.
 - `q3-nebula` (T+6) runs only if `nebula = tracked`; the report is the latest track, whoever made it.
