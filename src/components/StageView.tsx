@@ -330,14 +330,14 @@ export function StageView({ scenario, stage, state, byId, setState, onContinue, 
         )}
         {interval && (
           <div className="interval">
-            <h3 className="sub">In the meantime</h3>
+            <h3 className="sub">Status Report</h3>
             <p className="muted small">{interval.from}</p>
             {interval.body.split(/\n+/).map((para, i) => <p key={i}>{para}</p>)}
           </div>
         )}
         {needInterval && (
           <div className="interval">
-            <h3 className="sub">In the meantime</h3>
+            <h3 className="sub">Status Report</h3>
             {intervalError
               ? <p className="error">{intervalError} <button type="button" className="btn small" onClick={() => void runInterval()}>Try again</button></p>
               : <p className="muted">Your staff are catching up on what happened since the last orders…</p>}

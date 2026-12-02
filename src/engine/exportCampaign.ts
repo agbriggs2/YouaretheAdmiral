@@ -37,7 +37,7 @@ function sections(s: Scenario, state: GameState, byId: Record<string, ShipClass>
       items.push({ heading: "Your orders", orders: st.prompts.map((p) => ({ q: p.text, a: answer(s, state, p, byId) })), reply: state.transmissions.find((t) => t.stageId === st.id && !t.eventId) });
     }
     const meantime = state.transmissions.find((t) => t.stageId === st.id && t.eventId === "interval");
-    if (meantime) items.push({ heading: "In the meantime", orders: [], reply: meantime });
+    if (meantime) items.push({ heading: "Status Report", orders: [], reply: meantime });
     for (const ev of st.events ?? []) {
       const reply = state.transmissions.find((t) => t.stageId === st.id && t.eventId === ev.id);
       if (!reply) continue;
