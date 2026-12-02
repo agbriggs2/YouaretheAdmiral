@@ -349,6 +349,18 @@ export const sectorOmicron: Scenario = {
             { id: "heavy", label: "Heavy-handed", criteria: "Threatens, lectures or obstructs him.", reactions: "Pelk takes offence, finishes his business in a hurry and leaves early. Nothing else follows." },
           ],
         },
+        {
+          id: "q2-arrivals",
+          atHours: 318,
+          title: "The second wave",
+          from: "Captain Inês Carvalho, your chief of staff",
+          text: "Day 21, 0600 hours. The rest of your ships have arrived from Starbase 14 and report ready for orders. Two are still held back: the ship completing her refit, due in by the southern lanes in about three and a half weeks, and the ship detained by the cargo dispute. \"Admiral, with everyone else in, this is the moment to settle the fleet's dispositions. Whatever you order now is what they'll be doing when the next thing happens.\"",
+          prompts: [{ id: "q2-arrivals-orders", kind: "free-text", text: "What are your orders for the newly arrived ships, and any changes for the rest?" }],
+          facts: [{ kind: "forces", at: "starbase" }],
+          defaultOutcomeId: "ordered",
+          gmNotes: "Short reply from Carvalho confirming each ship's orders, with a ship update for every ship given a destination or task. The ships are not under threat; nothing happens in this scene. Suuvek's courier is his, not the admiral's: if the admiral asks something of it, Carvalho passes the request on. Ships that are held back cannot be given orders yet.",
+          outcomes: [{ id: "ordered", label: "Dispositions set", criteria: "Any orders.", reactions: "Carvalho confirms the dispositions, ship by ship." }],
+        },
       ],
     },
     // ── Question Three ───────────────────────────────────
@@ -358,7 +370,7 @@ export const sectorOmicron: Scenario = {
       atDay: 45,
       title: "Question Three: The Fleets Move",
       briefing:
-        "Day 45. Four weeks have passed quietly. The rest of your ships arrived from Starbase 14 on day 21, and Ambassador Suuvek has spent the time between the two capitals. It is just past midnight, station time.",
+        "Day 45. Three weeks have passed quietly since the rest of your ships arrived, each at the post you gave it, and Ambassador Suuvek has spent the time between the two capitals. It is just past midnight, station time.",
       secrets: [
         {
           id: "hrattorian-claim",
@@ -471,6 +483,7 @@ export const sectorOmicron: Scenario = {
   ],
   cast: [
     { name: "Ambassador Suuvek", role: "Federation Council mediator (Vulcan)", introducedIn: "q2:q2-suuvek" },
+    { name: "Captain Inês Carvalho", role: "Your chief of staff", introducedIn: "q2:q2-arrivals" },
     { name: "Ambassador Velth Dorran", role: "D'Noth's ambassador to the sector command", introducedIn: "q2:q2-settlers" },
     { name: "Maret Venn", role: "Spokeswoman for the D'Noth settlers on Miriam's World", introducedIn: "q2:q2-settlers" },
     { name: "Elder Josiah Pell", role: "Elder of Miriam's World", introducedIn: "q2:q2-settlers" },

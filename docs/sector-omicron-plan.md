@@ -63,7 +63,7 @@ Day 0 is when you take command. Question Three's launch is **T0 = day 45, 0000**
 | Day 14 | Expedition attacked |
 | Day 17 | Torvethi ships enter the nebula |
 | Day 19 | A Ferengi trader calls at D'Noth |
-| Day 21 | Second wave arrives |
+| Day 21 | Second wave arrives; Q2 closes with your dispositions |
 | T0 (day 45) | Hrattorian launch; Torvethi sortie; Suuvek sets off |
 | T+12 | The explorer reaches the southern crossing |
 | T+24 | The D'Noth ambassador's request |
@@ -194,6 +194,7 @@ From here on, **the GM controls Suuvek's ship**. It moves on his own judgement a
 - The expedition text was written for the build (the original wording wasn't to hand): eleven archaeologists at ruins in the hills, two wounded, shuttle disabled; a Kindred band with muskets and blades.
 - The nebula sighting comes from Suuvek's courier if it is within about 8 ly, otherwise from the starbase; the GM says which.
 - Second-wave ships can't be chosen or sent until they arrive on day 21.
+- **q2-arrivals (day 21):** a last Q2 scene marks the second wave's arrival. Carvalho asks for dispositions; whatever is ordered here is where the ships are when Q3 opens on day 45.
 
 ### Question Three: The fleets move (T0 = day 45)
 

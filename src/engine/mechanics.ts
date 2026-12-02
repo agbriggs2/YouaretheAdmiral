@@ -128,7 +128,9 @@ export function playedEvent(ev: GameEvent, key: string, state: GameState, byId: 
 /** One line per fact, worked out from where the ships are now. Shown to the admiral and the GM. */
 export function factLines(s: Scenario, state: GameState, facts: Fact[] | undefined, byId: ById): string[] {
   const now = state.clock ?? 0;
-  return (facts ?? []).map((f) => {
+  return (facts ?? []).map((raw) => {
+    // "starbase" stands for wherever the admiral put the starbase.
+    const f = raw.at === "starbase" ? { ...raw, at: state.starbase.locationId ?? raw.at } : raw;
     const where = locationName(s, f.at);
     if (f.kind === "forces") {
       const here = shipsAt(state, f.at);

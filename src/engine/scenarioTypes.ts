@@ -326,6 +326,7 @@ export interface EventVariant {
   onEnter?: Effect[];
 }
 
+/** `at` is a location id, or "starbase" for wherever the starbase is. */
 export type Fact =
   /** Starfleet ships at a place right now (arrived, not in transit), with combat vessels counted. */
   | { kind: "forces"; at: string }
