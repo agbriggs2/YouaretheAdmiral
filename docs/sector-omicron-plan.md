@@ -1,4 +1,4 @@
-# Sector Omicron: scene plan (draft 3; Questions One to Four built)
+# Sector Omicron: scene plan (draft 3; all five questions built)
 
 For critique before building. It is Andrew's scenario with the four agreed changes:
 
@@ -432,6 +432,47 @@ The secret `mw-contact` is revealed here: the Kindred were the ones who called t
   - two non-combat or small mixed-role ships.
 - Your largest combat-capable ship that is not a warship (by hull length), if you have one, is reassigned to a wider patrol. This is flavour to set up the ending, not a penalty. It visits the sector every 6–8 weeks and leaves the board marked "reassigned".
 - Then the debrief and review from Achterberg.
+
+**Built (v1.0).** Notes from the build:
+
+- **Status Report at day 66.** It runs automatically: the gap is 18 days. It keeps Suuvek's courier at Miriam's World and reports ship movements only.
+- **q5-recap (day 66).** The held non-combat ship (now tagged `held-noncombat`) reaches D'Noth. Vice Admiral Achterberg is introduced and asks for the recap. Outcomes: clear or thin, with no standing change.
+- **q5-seizure (+2 h).**
+  - The courier leaves Miriam's World for Hrattoria with Suuvek, both envoys and four representatives of the D'Noth who stayed on the colony.
+  - The Kindred seize her: she is marked "Seized: the Kindred" on the board and runs for the Azul Nebula at maximum warp.
+  - Oru's demand: every off-world ship leaves Miriam's World's space within 36 hours.
+  - Facts: who can reach the nebula within 36 hours, and the forces at Miriam's World.
+  - The reply only acknowledges the orders and reports the first moves. Ships sent inside the nebula go out of contact. Oru answers only an offer to meet the demand, or someone he will hear.
+- **q5-deadline (+38 h).** The GM judges from the whole plan, the forces inside the nebula (out-of-contact ships count), and whether every ship has left Miriam's World if the admiral met the demand.
+
+  | Band | Effects |
+  |---|---|
+  | Recovered | Courier back with Suuvek; Hrattoria +1, Torveth +1 |
+  | Rescued, ship lost | Courier destroyed |
+  | Lost | Courier destroyed; Suuvek dead (`suuvek-dead`); Hrattoria −1, Torveth −1 |
+
+  Flag: `hostages`.
+- **q5-aftermath (+40 h).** It reveals `mw-contact`: Pell's people find the missing transmitter in a Kindred house. Variants follow `hostages`.
+  - Prompts, as in your text: the response to the attack; Suuvek (protect him, or carry on without him); the Miriam's World authorities; rooting out the Kindred.
+  - Outcomes: Measured; Punitive (Miriam −1, for punishing the elders or the colony for the Kindred's act); Passive.
+- **q5-status (day 73).** Variants on `mw-status`, with the choice stored in `mw-future`:
+
+  | mw-status | Scene | Outcomes |
+  |---|---|---|
+  | free | Protectorate, neutral or left alone | Reasoned or thin |
+  | annexed via d | Hrattoria asks for support | Decline (Hrattoria −1) or Support (Miriam −1, Torveth −1) |
+  | annexed via b-overwhelmed | Recognise or contest | Reasoned or thin |
+  | contested | Guarantee or decline | Reasoned or thin |
+
+  The Council's decision is never announced: it comes after the posting.
+- **q5-handover (day 100).**
+  - Your largest combat-capable non-warship is reassigned to the wider patrol (`largest-mixed`). In a typical fleet that's an Excelsior or Nebula.
+  - Rear Admiral Saoirse Dunleavy is your relief.
+  - You brief her and request 1 combat ship plus 2 non-combat or small mixed-role ships (one slot each). They show as arriving in 14 days, with no duties needed.
+- **Debrief.** Vice Admiral Achterberg writes it. It is weighed against the crisis orders and your Question One priorities; fair, not flattering.
+- **What the plan didn't cover:**
+  - If the courier was destroyed at zero hour, the seizure, deadline and aftermath scenes don't run.
+  - The plan's three result bands were kept. Meeting Oru's demand counts as a valid path to Recovered.
 
 ---
 

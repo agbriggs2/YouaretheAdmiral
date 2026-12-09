@@ -1,4 +1,4 @@
-# Scenario Format — v0.9
+# Scenario Format — v1.0
 
 ## Principles
 - **Scenarios are authored, not improvised.** During play the AI GM reads the player's orders, picks one of the authored **outcomes** for each event, applies that outcome's **effects**, and writes in-character replies.
@@ -147,8 +147,32 @@ Added for Sector Omicron. The test scenario "Engine test" (shown in the menu onl
 - **Out of contact.** The GM must mark a ship it sends inside a nebula as out of contact; if it doesn't, the engine does so for clear wording ("into/inside/within the nebula", not "edge" or "outside"), from the ship's arrival. A ship away by choice (scouting inside a nebula) is marked out of contact (`outOfContact`, with `checkInHours`, default 168: weekly unless the admiral ordered otherwise). The board shows its next check-in and when it's back in contact. Orders reach it only at a check-in; checking in more often can lengthen its task.
 - **Other v0.9 additions:** hold-back rules can tag the held ship (`tag`), and scene text can name a tagged ship with `{ship:tag}`; a fact's `at` can be `"starbase"`; a ship choice can be limited to combat vessels (`combatOnly`) and exclude the flagship (`notFlagship`); a scenario built question by question is marked `incomplete`, so its last built stage does not end with the posting review; status and rarity come from the scenario's ship roster (`shipRoster`).
 
+## Zero hour and the ending (v1.0)
+Added for Sector Omicron's Questions Four and Five.
+
+- **New conditions:**
+  - `{ evacuationAt, atLeast?, atMost? }`: the evacuation capacity of ships under the admiral's command at a place.
+  - `{ shipTagged }`: a ship in the fleet carries this ship tag, in any state, unless destroyed. Use it, for example, to run scenes only while the ambassador's courier exists. This differs from `fleetHasTag`, which tests class tags.
+- **Conditional fact lines.** A fact of kind `note` is a line of authored text, shown only while its conditions hold, e.g. which foreign ships are present at zero hour.
+- **Ships under someone else's command:**
+  - `evacuation` facts note such a ship but don't count it.
+  - Battle losses never touch it; it stands clear.
+- **Out of contact counts as there.** A ship out of contact by choice (searching inside a nebula) now counts toward `forces` and conditions at the place it is.
+- **Shadowing.**
+  - A GM ship update can carry `shadow` (a tracked contact's id), in the update itself or in `then`. The ship goes where that force is going and arrives with it, or as soon after as its top speed allows.
+  - The GM sees contacts' ids in OTHER FORCES.
+  - Older saves bring an already-shadowing ship's arrival into line with the force it follows.
+- **Status Report:**
+  - A stage with `statusReport: true` always opens with one, however short the gap. `statusReportNotes` gives it extra direction, such as what to leave to the scenes.
+  - It can put a ship on a shadowing journey (placement `shadow`).
+  - It never moves a ship that is still on a timed journey.
+- **Handover pieces:**
+  - The selector `"largest-mixed"` finds the largest combat-capable ship that isn't a warship (by hull length), under the admiral's command.
+  - `set-command` can set the ship's `task`.
+  - A reinforcement prompt with `forSuccessor: true` allocates ships that show as arriving but need no duties from the admiral.
+
 ## Schema (TypeScript)
-The authoritative schema is `src/engine/scenarioTypes.ts` in the repo. As of v0.8:
+The authoritative schema is `src/engine/scenarioTypes.ts` in the repo. The snapshot below is as of v0.8; the sections above list what v0.9 and v1.0 add.
 
 ```ts
 import type { CombatRole } from "./shipTypes";
