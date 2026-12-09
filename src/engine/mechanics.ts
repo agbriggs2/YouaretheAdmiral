@@ -128,7 +128,9 @@ export function playedEvent(ev: GameEvent, key: string, state: GameState, byId: 
 /** One line per fact, worked out from where the ships are now. Shown to the admiral and the GM. */
 export function factLines(s: Scenario, state: GameState, facts: Fact[] | undefined, byId: ById): string[] {
   const now = state.clock ?? 0;
-  return (facts ?? []).map((raw) => {
+  const shown = (facts ?? []).filter((f) => f.kind !== "note" || conditionsMet(state, f.conditions, byId));
+  return shown.map((raw) => {
+    if (raw.kind === "note") return raw.text;
     // "starbase" stands for wherever the admiral put the starbase.
     const f = raw.at === "starbase" ? { ...raw, at: state.starbase.locationId ?? raw.at } : raw;
     const where = locationName(s, f.at);
@@ -140,9 +142,11 @@ export function factLines(s: Scenario, state: GameState, facts: Fact[] | undefin
       return `Starfleet ships at ${where}: ${here.length ? here.map((x) => `${x.name} (${byId[x.classId]?.name})`).join(", ") : "none"}. Combat vessels: ${combat.length}${heavy.length ? `, including ${heavy.map((x) => x.name).join(" and ")}` : ""}.${others.length ? ` Also there, not under your command: ${others.map((x) => `${x.name} (${x.commandedBy})`).join(", ")}.` : ""}`;
     }
     if (f.kind === "evacuation") {
-      const here = state.fleet.filter((x) => x.location === f.at && !x.route && !x.hostileControl && !x.unavailable);
+      // Only ships under the admiral's command count; a ship someone else commands is noted, not counted.
+      const here = shipsAt(state, f.at);
       const cap = here.reduce((n, x) => n + (byId[x.classId]?.evacuation ?? 0), 0);
-      return `Evacuation capacity at ${where}: ${cap.toLocaleString("en-US")} people (${f.need.toLocaleString("en-US")} need lifting)${here.length ? `, from ${here.map((x) => `${x.name} ${byId[x.classId]?.evacuation?.toLocaleString("en-US")}`).join(", ")}` : ""}.`;
+      const others = state.fleet.filter((x) => x.location === f.at && !x.route && x.commandedBy && !x.hostileControl);
+      return `Evacuation capacity at ${where}: ${cap.toLocaleString("en-US")} people (${f.need.toLocaleString("en-US")} need lifting)${here.length ? `, from ${here.map((x) => `${x.name} ${byId[x.classId]?.evacuation?.toLocaleString("en-US")}`).join(", ")}` : ""}.${others.length ? ` Not counted, not under your command: ${others.map((x) => `${x.name} (${x.commandedBy})`).join(", ")}.` : ""}`;
     }
     const to = locationCoords(s, f.at);
     const rows = state.fleet.filter((x) => !x.hostileControl).map((x) => {
@@ -157,7 +161,7 @@ export function factLines(s: Scenario, state: GameState, facts: Fact[] | undefin
       return `${x.name}: ${formatDuration(cruise)} at cruise, ${formatDuration(max)} at maximum${ok ? (cruise <= f.withinHours ? "" : " (in time only at maximum)") : " (cannot arrive in time)"}`;
     });
     return `Time to ${where}, with ${formatDuration(f.withinHours)} available: ${rows.join("; ")}.`;
-  }).concat((facts ?? []).length ? [`(As of ${formatClock(now)}.)`] : []);
+  }).concat(shown.length ? [`(As of ${formatClock(now)}.)`] : []);
 }
 
 // ── Battle losses ──────────────────────────────────────
@@ -169,7 +173,8 @@ export interface Loss { ship: string; fate: "destroyed" | "damaged" }
  * than `maxDestroyed` are destroyed (any beyond that are damaged instead).
  */
 export function applyLosses(state: GameState, at: string, maxDestroyed: number, losses: Loss[], reason: string, sourceKey: string, stageId: string, byId: ById): GameState {
-  const present = state.fleet.filter((f) => f.location === at && !f.route && !f.hostileControl && !f.unavailable);
+  // A ship someone else commands (Suuvek's courier) stands clear of the fighting.
+  const present = state.fleet.filter((f) => f.location === at && !f.route && !f.hostileControl && !f.unavailable && !f.commandedBy);
   const byName = (n: string) => present.find((f) => f.name.toLowerCase() === n.replace(/^USS /i, "").toLowerCase() || f.name.toLowerCase() === n.toLowerCase());
   let destroyed = 0;
   const lost = new Set<string>(), hurt = new Set<string>();
@@ -219,5 +224,5 @@ export function contactsText(s: Scenario, state: GameState, byId: ById): string 
     const r = k.ratings;
     return ` ${sh.count && sh.count > 1 ? `${sh.count}× ` : ""}${sh.name ? `${sh.name}, ` : ""}${k.faction} ${k.name}-class ${k.type.toLowerCase()} (${k.lengthM} m, crew ${k.crew}; firepower ${r.firepower}, defense ${r.defense}, speed ${r.speed}, sensors ${r.sensors}; max warp ${k.maxWarp}): ${k.summary}`;
   }).join("");
-  return `OTHER FORCES THE ADMIRAL IS TRACKING (positions and arrival times are exact and kept by the game)\n${cs.map((c) => `- ${c.contact.name}: ${c.contact.description}.${shipText(c.contact)} ${c.status}.`).join("\n")}`;
+  return `OTHER FORCES THE ADMIRAL IS TRACKING (positions and arrival times are exact and kept by the game)\n${cs.map((c) => `- ${c.contact.name} [id ${c.contact.id}]: ${c.contact.description}.${shipText(c.contact)} ${c.status}.`).join("\n")}`;
 }

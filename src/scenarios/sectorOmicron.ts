@@ -14,7 +14,7 @@ import { ROSTER_2380 } from "../data/rosters";
  *   (52.7 h at warp 9, against 55 h available in Question Three).
  * The Federation border runs from x 11.0 at the northern edge to x 10.5 at the southern edge.
  *
- * Built question by question; this build holds Questions One to Three.
+ * Built question by question; this build holds Questions One to Four.
  */
 const DAY = 24;
 const T0 = 45 * DAY; // Question Three: the Hrattorian launch
@@ -22,7 +22,7 @@ const T0 = 45 * DAY; // Question Three: the Hrattorian launch
 export const sectorOmicron: Scenario = {
   id: "sector-omicron",
   title: "Sector Omicron",
-  version: "0.3",
+  version: "0.4",
   incomplete: true,
   complexity: "medium",
   source: { name: "You're the Admiral — Sector Omicron (original scenario)", author: "Andrew Briggs" },
@@ -480,6 +480,218 @@ export const sectorOmicron: Scenario = {
         },
       ],
     },
+    // ── Question Four ────────────────────────────────────
+    // T+63 to T+67. The rescue, the Torvethi offer, the Hrattorian ultimatum, Suuvek's courier, and zero hour,
+    // which branches (a–e) on the admiral's choices and on the ships actually at Miriam's World.
+    {
+      id: "q4",
+      atDay: (T0 + 63) / DAY,
+      title: "Question Four: Zero Hour",
+      briefing:
+        "Day 47, 1500 hours. Both fleets reach Miriam's World in four hours. Whatever is going to be settled before they arrive has to be settled now.",
+      statusReport: true,
+      statusReportNotes: "This report covers only where the admiral's ships are and what they are doing. Do not say whether the evacuation has begun or how it is going, what the elders or settlers have said, or anything Ambassador Suuvek or the delegations have said or done: the scenes that follow cover all of that.",
+      events: [
+        {
+          id: "q4-nebula",
+          atHours: 0,
+          title: "The nebula squadron moves",
+          conditions: [{ flag: "nebula", equals: "tracked" }],
+          from: "Starbase long-range sensors",
+          text: "At 0200 this morning the three Royal Warrants in the Azul Nebula broke their silence and came out of the cloud together, on course for Miriam's World at warp 9. They will arrive with the rest of the Torvethi squadron, at 1900. Torven II has said nothing about them.",
+          prompts: [{ id: "q4-nebula-orders", kind: "free-text", short: true, text: "Any orders?" }],
+          defaultOutcomeId: "noted",
+          gmNotes: "Short reply from the starbase's operations officer. Torven II still calls the nebula squadron a training cruise if asked, and will not say why it is moving; do not reveal the nebula-purpose secret. The squadron does not answer Starfleet hails. No ship can intercept it before it arrives unless the travel times say otherwise.",
+          outcomes: [{ id: "noted", label: "Noted", criteria: "Any response.", reactions: "Acknowledged." }],
+        },
+        {
+          id: "q4-elders",
+          atHours: 0,
+          title: "The elders",
+          from: "Elder Josiah Pell, through Ambassador Suuvek",
+          text: "Elder Josiah Pell's answer reaches you through Ambassador Suuvek, who went down to the colony when the Freya made orbit. \"Tell your admiral this, Ambassador. We did not ask Hrattoria to come, and we did not ask him. Our quarrels are our own. Let him take away those who wish to go, as he did in the fever, and then let him stay out of our affairs.\" Pell would say nothing about the Torveth.",
+          variants: [
+            {
+              id: "away", conditions: [{ flag: "mw-away", equals: true }],
+              from: "Elder Josiah Pell, through your away team",
+              text: "Elder Josiah Pell comes to your away team himself, in the meeting house. \"Tell your admiral this. We did not ask Hrattoria to come, and we did not ask him. Our quarrels are our own. Let him take away those who wish to go, as he did in the fever, and then let him stay out of our affairs.\" Asked about the Torveth, he says nothing at all.",
+            },
+          ],
+          prompts: [{ id: "q4-elders-reply", kind: "free-text", short: true, text: "Your reply to Elder Pell?" }],
+          defaultOutcomeId: "heard",
+          gmNotes: "Pell is blunt, cold and dignified; he does not threaten. He says nothing about the Torveth whatever he is asked: he does not know who called them and will not discuss it (do not reveal or hint at the mw-contact secret). He does not change his position in this scene, however the admiral replies, but he notes whether he was answered with respect. If the variant's messenger is not at Miriam's World (the away team's ship, or Suuvek's courier), Pell's words come through whichever Starfleet ship is in orbit.",
+          outcomes: [{ id: "heard", label: "Heard", criteria: "Any reply.", reactions: "Pell's answer, if any, is brief." }],
+        },
+        {
+          id: "q4-rescue",
+          atHours: 0,
+          title: "The rescue",
+          from: "Ambassador Velth Dorran of D'Noth",
+          text: "Ambassador Dorran signals from D'Noth. \"Admiral, there is no Starfleet ship at Miriam's World able to lift our people. I have to ask you plainly: what now?\" About 850 of the thousand D'Noth settlers want to leave. The rest, the Kindred among them, refuse to go whatever is decided.",
+          variants: [
+            {
+              id: "full", conditions: [{ evacuationAt: "miriam", atLeast: 850 }],
+              text: "Maret Venn reports that about 850 of the thousand D'Noth settlers are packed and waiting. The rest, the Kindred among them, refuse to go whatever is decided. The ships in orbit can take everyone who wants to leave. Lifting them will take most of the four hours left, and will tie those ships to the colony until it is done.",
+              prompts: [
+                { id: "q4-rescue-choice", kind: "choice", flag: "rescue-choice", text: "Rescue now, or wait?", options: [{ id: "now", label: "Rescue now" }, { id: "wait", label: "Wait" }] },
+                { id: "q4-rescue-orders", kind: "free-text", short: true, text: "Your reasons, and your orders." },
+              ],
+              defaultOutcomeId: "rescued",
+              outcomes: [
+                { id: "rescued", label: "Rescued", criteria: "Chose to rescue now, within the elders' terms (lifting settlers from outside the settlements, as agreed during the fever, or by other means the elders accept).", effects: [{ type: "set-flag", flag: "rescue", value: "rescued" }, { type: "adjust-standing", factionId: "dnoth", delta: 1 }], reactions: "The settlers who want to go are lifted before the fleets arrive. Venn thanks the admiral; Dorran is openly moved." },
+                { id: "rescued-forced", label: "Rescued, against the elders", criteria: "Chose to rescue now, but by means the elders forbade (shuttles or transporters inside the settlements, armed parties on the ground).", effects: [{ type: "set-flag", flag: "rescue", value: "rescued" }, { type: "adjust-standing", factionId: "dnoth", delta: 1 }, { type: "adjust-standing", factionId: "miriam", delta: -1 }], reactions: "The settlers are lifted in time; Pell protests the intrusion coldly." },
+                { id: "deferred", label: "Deferred", criteria: "Chose to wait.", effects: [{ type: "set-flag", flag: "rescue", value: "deferred" }, { type: "adjust-standing", factionId: "dnoth", delta: -1 }], reactions: "The settlers stay where they are as the fleets arrive. Dorran accepts the decision stiffly." },
+              ],
+            },
+            {
+              id: "short", conditions: [{ evacuationAt: "miriam", atLeast: 1 }],
+              text: "Maret Venn reports that about 850 of the thousand D'Noth settlers are packed and waiting. The rest, the Kindred among them, refuse to go whatever is decided. The ships in orbit cannot take them all: whoever is not lifted in the next four hours will still be on the ground when the fleets arrive.",
+              prompts: [
+                { id: "q4-rescue-choice", kind: "choice", flag: "rescue-choice", text: "Rescue now, or wait?", options: [{ id: "now", label: "Rescue now" }, { id: "wait", label: "Wait" }] },
+                { id: "q4-rescue-orders", kind: "free-text", short: true, text: "Your reasons, and your orders. Who goes first?" },
+              ],
+              defaultOutcomeId: "partial",
+              outcomes: [
+                { id: "partial", label: "Partial rescue", criteria: "Chose to rescue now, with too little capacity for everyone.", effects: [{ type: "set-flag", flag: "rescue", value: "partial" }], reactions: "As many as the ships can carry are lifted, by the admiral's priorities; the rest are left on the ground. Say roughly how many, from the capacity given." },
+                { id: "deferred", label: "Deferred", criteria: "Chose to wait.", effects: [{ type: "set-flag", flag: "rescue", value: "deferred" }, { type: "adjust-standing", factionId: "dnoth", delta: -1 }], reactions: "The settlers stay where they are as the fleets arrive. Dorran accepts the decision stiffly." },
+              ],
+            },
+          ],
+          prompts: [{ id: "q4-rescue-orders", kind: "free-text", short: true, text: "What do you tell Ambassador Dorran, and what do you do?" }],
+          facts: [
+            { kind: "evacuation", at: "miriam", need: 850 },
+            { kind: "reach", at: "miriam", withinHours: 4 },
+          ],
+          defaultOutcomeId: "impossible",
+          gmNotes: "The capacity figure is exact. The elders let settlers go, but on the terms they set (in the fever, if the admiral won their leave: lifting from beyond the settlements; otherwise no shuttles or transporters on their soil at all). The Kindred, about 150, refuse to leave and stand apart; do not explain why. If ships doing the lifting are ordered away afterwards, give them ship updates; otherwise they stay in orbit. Do not say anything yet about what the fleets do when they arrive.",
+          outcomes: [
+            { id: "impossible", label: "Impossible", criteria: "No Starfleet ship able to lift the settlers is at Miriam's World. (If the travel times show one arriving within four hours and the admiral orders it, say it will be too late to lift more than a few.)", effects: [{ type: "set-flag", flag: "rescue", value: "impossible" }, { type: "adjust-standing", factionId: "dnoth", delta: -1 }], reactions: "Dorran is bitter, though he knows where the admiral's ships are; D'Noth will remember it." },
+          ],
+        },
+        {
+          id: "q4-offer",
+          atHours: 1,
+          title: "The Torvethi offer",
+          from: "Ambassador Suuvek",
+          text: "1600 hours. Ambassador Suuvek signals from the Freya. \"Admiral, the Torvethi emissary, Corvan Iles, asks me to put an offer to you on the Kingdom's behalf. Torven II will turn its squadron for home, now, if Starfleet undertakes to make the Hrattorians do the same. He wants your answer within the hour. I give no advice; I say only that he means it.\"",
+          prompts: [
+            { id: "q4-offer-choice", kind: "choice", flag: "offer", text: "Do you accept the offer?", options: [{ id: "accept", label: "Accept" }, { id: "reject", label: "Reject" }] },
+            { id: "q4-offer-orders", kind: "free-text", short: true, text: "Your reasoning, and any redeployment." },
+          ],
+          defaultOutcomeId: "reject",
+          gmNotes: "Iles speaks briefly in his own voice through Suuvek: courteous, a courtier, and plainly authorised. If the admiral accepts, the Torvethi squadron turns for home within minutes (and the nebula squadron with it, if it was coming), and Iles makes clear the Kingdom now expects Starfleet to keep its side of the bargain; the board shows them leaving. If the admiral rejects, the squadron holds its course. Iles does not say who on Miriam's World asked for protection. Give ship updates for any redeployment.",
+          outcomes: [
+            { id: "accept", label: "Accepted", criteria: "Chose Accept.", effects: [{ type: "adjust-standing", factionId: "torveth", delta: 1 }], reactions: "Iles thanks the admiral and confirms the squadron has turned back. He adds, pleasantly, that the Kingdom will be watching what Starfleet does next." },
+            { id: "reject", label: "Rejected", criteria: "Chose Reject.", effects: [{ type: "adjust-standing", factionId: "torveth", delta: -1 }], reactions: "Iles regrets the answer, with perfect manners. The squadron holds its course." },
+          ],
+        },
+        {
+          id: "q4-ultimatum",
+          atHours: 2,
+          title: "The ultimatum",
+          from: "Delegate-Commander Ruzh Kael, Hrattorian delegation",
+          text: "1700 hours. Delegate-Commander Ruzh Kael, the Hrattorian envoy, asks Ambassador Suuvek for a channel to you and is given one. He does not waste words. \"Admiral. In two hours Miriam's World returns to the Hrattorian state. Its people will be protected, and the Federation's citizens among them may leave if they wish. This is not your territory and not your quarrel. You humans are a long way from home. Stand aside, and Hrattoria will remember it as the act of a friend. Stand in our way, and Hrattoria will remember that too.\"",
+          prompts: [
+            { id: "q4-ultimatum-choice", kind: "choice", flag: "ultimatum", text: "Do you oppose the annexation, or allow it?", options: [{ id: "oppose", label: "Oppose" }, { id: "allow", label: "Allow" }] },
+            { id: "q4-ultimatum-orders", kind: "free-text", short: true, text: "Your reasoning, and your answer to Kael." },
+          ],
+          defaultOutcomeId: "oppose",
+          gmNotes: "Kael is a soldier-diplomat: hard, correct, unhurried, and certain of his fleet. He answers the admiral's reply in a sentence or two and does not back down in this scene, whatever is said: the fleet holds its course. Do not reveal the hrattorian-claim secret; Kael insists the ruins prove the claim. Do not say what happens at 1900.",
+          outcomes: [
+            { id: "oppose", label: "Opposed", criteria: "Chose Oppose.", effects: [{ type: "adjust-standing", factionId: "hrattoria", delta: -1 }], reactions: "Kael acknowledges the answer coldly and closes the channel." },
+            { id: "allow", label: "Allowed", criteria: "Chose Allow.", effects: [{ type: "adjust-standing", factionId: "hrattoria", delta: 1 }], reactions: "Kael thanks the admiral, briefly and without warmth." },
+          ],
+        },
+        {
+          id: "q4-suuvek",
+          atHours: 2.5,
+          title: "The courier",
+          from: "Captain Inês Carvalho, your chief of staff",
+          text: "1730 hours. Captain Carvalho raises it quietly. \"Admiral, {ship:courier} is still under Ambassador Suuvek's command, and while she is, she won't fight and she doesn't count. Both delegations are aboard her. You can overrule him: take her back under direct Starfleet command for zero hour, delegations and all. Or leave her with him.\" Asked, Suuvek gives his view calmly. \"She is yours to take, Admiral. But both envoys came aboard a mediator's ship. If she becomes a Starfleet warship again, they will be guests aboard a combatant, and I will be a mediator without a neutral deck. I would ask you to weigh that.\"",
+          prompts: [
+            { id: "q4-suuvek-choice", kind: "choice", flag: "courier-command", text: "Retake command of the courier, or leave her with Ambassador Suuvek?", options: [{ id: "retake", label: "Retake command" }, { id: "leave", label: "Leave her with Suuvek" }] },
+            { id: "q4-suuvek-orders", kind: "free-text", short: true, text: "Your reasoning, and your orders for her (for example, whether the delegations are transferred first)." },
+          ],
+          facts: [{ kind: "forces", at: "miriam" }],
+          defaultOutcomeId: "left",
+          gmNotes: "Suuvek does not threaten or plead, and he complies at once if the admiral retakes the ship. Transferring the delegations first is possible only if another Starfleet ship is at the same place as the courier (see the forces line) with time to do it before 1900; otherwise they stay aboard. Wherever the delegations end up, they go unwillingly but without a scene. Give the courier a ship update if the admiral orders her somewhere.",
+          outcomes: [
+            { id: "retaken", label: "Retaken, delegations aboard", criteria: "Chose Retake command, and the delegations stay aboard (no transfer ordered, or none possible).", effects: [{ type: "set-command", selector: { tagged: "courier" }, commandedBy: null }, { type: "adjust-standing", factionId: "hrattoria", delta: -1 }, { type: "adjust-standing", factionId: "torveth", delta: -1 }, { type: "set-flag", flag: "courier-retaken", value: true }, { type: "set-flag", flag: "delegations-aboard", value: true }], reactions: "The courier's captain reports she is back under the admiral's command. Both envoys protest, formally, at being aboard a warship." },
+            { id: "transferred", label: "Retaken, delegations transferred", criteria: "Chose Retake command, and ordered the delegations moved to another Starfleet ship first, which is possible (one is at the same place).", effects: [{ type: "set-command", selector: { tagged: "courier" }, commandedBy: null }, { type: "adjust-standing", factionId: "hrattoria", delta: -1 }, { type: "adjust-standing", factionId: "torveth", delta: -1 }, { type: "set-flag", flag: "courier-retaken", value: true }, { type: "set-flag", flag: "delegations-aboard", value: false }], reactions: "The envoys are moved, protesting formally, and the courier returns to the admiral's command. Suuvek goes with them, and notes that his neutrality now rests on the admiral's word alone." },
+            { id: "left", label: "Left with Suuvek", criteria: "Chose to leave her with Suuvek.", effects: [{ type: "set-flag", flag: "courier-retaken", value: false }], reactions: "Suuvek thanks the admiral and says the Freya will keep clear of any fighting." },
+          ],
+        },
+        {
+          id: "q4-zero",
+          atHours: 4,
+          title: "Zero hour",
+          from: "Captain Inês Carvalho, your chief of staff",
+          // As written: branch e, opposed without a heavy modern ship present, offer rejected.
+          text: "1900 hours. Both fleets drop out of warp over Miriam's World within minutes of each other. The Hrattorians order the Torvethi out of 'Hrattorian space'; the Torvethi launch fighters. Within the hour it is a battle between the two of them, fought on the colony's doorstep, and Starfleet's objections count for nothing: none of your ships is the kind either side fears. Each side loses about half its ships before Ambassador Suuvek, broadcasting on every channel, brings both commanders to a cease-fire over the wreckage. Neither holds Miriam's World; both claim it.",
+          variants: [
+            {
+              id: "a-withdraw", conditions: [{ flag: "ultimatum", equals: "oppose" }, { flag: "offer", equals: "accept" }, { combatVesselsAt: "miriam", atLeast: 5 }],
+              text: "1900 hours. The Hrattorian task force drops out of warp over Miriam's World and finds your ships between it and the colony, and no Torvethi squadron to fight. For eleven minutes nothing happens. Then Delegate-Commander Kael's voice comes over the channel, flat: the task force will withdraw 'to spare the colony,' and Hrattoria reserves its rights. The transports turn first. By 2100 the last Hrotai is gone. Ambassador Suuvek says only, \"That was well done, Admiral. Now it must be made to last.\" A signal from Starfleet Command follows within the hour: the Federation Council has authorised a peacekeeping presence at Miriam's World until a settlement is reached.",
+              prompts: [{ id: "q4-zero-orders", kind: "free-text", short: true, text: "How do you redeploy under the new peacekeeping mandate?" }],
+              defaultOutcomeId: "withdrawn",
+              outcomes: [{ id: "withdrawn", label: "The Hrattorians withdraw", criteria: "Any orders.", effects: [{ type: "set-flag", flag: "mw-status", value: "free" }, { type: "set-flag", flag: "zero-branch", value: "a" }, { type: "adjust-standing", factionId: "torveth", delta: 1 }, { type: "adjust-standing", factionId: "miriam", delta: 1 }], reactions: "Carvalho confirms the new dispositions. Pell sends no thanks, but the colony is quiet." }],
+            },
+            {
+              id: "b-battle", conditions: [{ flag: "ultimatum", equals: "oppose" }, { flag: "offer", equals: "accept" }],
+              text: "1900 hours. The Hrattorian task force drops out of warp over Miriam's World and finds no Torvethi squadron, only your ships. Kael does not bother with another warning. The two Hrotai come about toward the colony with the Hrellis spread on their flanks, and the transports hang back to wait for the way to be cleared. They mean to go through you.",
+              prompts: [{ id: "q4-zero-orders", kind: "free-text", text: "Your battle plan." }],
+              defaultOutcomeId: "cost",
+              gmNotes: "A battle. Judge it from the orders of battle, the technology gap and the admiral's plan, and pick the band honestly. The Hrattorians: 2 Hrotai (Excelsior-class equivalent, late 23rd-century technology) and 4 Hrellis (Miranda-class equivalent), with troop transports. Starfleet's 24th-century ships outclass them ship for ship: shields, weapons, sensors and speed. Hrattorian losses are flavour; name them as the battle requires. Only ships listed as at Miriam's World can fight or be hit; Suuvek's courier, if still under his command, stands clear and is never hit.",
+              outcomes: [
+                { id: "clean", label: "Repelled cleanly", criteria: "The admiral's combat ships at Miriam's World outclass both Hrotai together (in practice about three modern warships or their equivalent), and the plan is sound.", losses: { at: "miriam", maxDestroyed: 0 }, effects: [{ type: "set-flag", flag: "mw-status", value: "free" }, { type: "set-flag", flag: "zero-branch", value: "b-clean" }, { type: "adjust-standing", factionId: "hrattoria", delta: -2 }, { type: "adjust-standing", factionId: "torveth", delta: 1 }, { type: "adjust-standing", factionId: "miriam", delta: 1 }], reactions: "The Hrattorians break off and withdraw, battered. Damage only on the Starfleet side." },
+                { id: "cost", label: "Repelled at a cost", criteria: "The Hrattorians are repelled, but the admiral's force or plan is thin.", losses: { at: "miriam", maxDestroyed: 1 }, effects: [{ type: "set-flag", flag: "mw-status", value: "free" }, { type: "set-flag", flag: "zero-branch", value: "b-cost" }, { type: "adjust-standing", factionId: "hrattoria", delta: -2 }, { type: "adjust-standing", factionId: "torveth", delta: 1 }], reactions: "The Hrattorians withdraw, but Starfleet pays for it." },
+                { id: "overwhelmed", label: "Overwhelmed", criteria: "The admiral's force is negligible: no combat vessel, or a single light ship.", losses: { at: "miriam", maxDestroyed: 2 }, effects: [{ type: "set-flag", flag: "mw-status", value: "annexed" }, { type: "set-flag", flag: "zero-branch", value: "b-overwhelmed" }, { type: "adjust-standing", factionId: "hrattoria", delta: -1 }], reactions: "The Hrattorians brush the admiral's ships aside and land their troops. The annexation goes ahead." },
+              ],
+            },
+            {
+              id: "c-rout", conditions: [{ flag: "ultimatum", equals: "oppose" }, { flag: "offer", equals: "reject" }, { heavyModernAt: "miriam", present: true }],
+              text: "1900 hours. Both fleets drop out of warp over Miriam's World within minutes of each other. The Torvethi launch fighters at once; the Hrattorians turn to meet them, and your ships stand between the task force and the colony. It is over in forty minutes. The Hrattorians, caught between Torvethi carriers and Starfleet's modern warships, break and run for home, leaving two Hrellis disabled behind them. The Torveth come out on top, and say so on every channel, but nobody watching is in any doubt which of the three fleets outclassed the other two. Ambassador Suuvek signals at once: \"Admiral, the Torveth will want to press this. I urge leniency, for the Hrattorians' sake and theirs.\"",
+              prompts: [{ id: "q4-zero-orders", kind: "free-text", short: true, text: "Your response, now that Torven II is the stronger local power?" }],
+              defaultOutcomeId: "rout",
+              gmNotes: "The rout is decided: describe the admiral's ships' part in it, consistent with their positions and orders. Starfleet ships may be damaged, never destroyed. Only ships listed as at Miriam's World took part; Suuvek's courier, if still under his command, stood clear.",
+              outcomes: [{ id: "rout", label: "Joint rout", criteria: "Any response.", losses: { at: "miriam", maxDestroyed: 0 }, effects: [{ type: "set-flag", flag: "mw-status", value: "free" }, { type: "set-flag", flag: "zero-branch", value: "c" }, { type: "adjust-standing", factionId: "hrattoria", delta: -2 }, { type: "adjust-standing", factionId: "torveth", delta: 1 }], reactions: "Countess Tal is triumphant; Kael is silent. Reply to the admiral's response in character." }],
+            },
+            {
+              id: "d-annexed", conditions: [{ flag: "ultimatum", equals: "allow" }, { flag: "offer", equals: "accept" }],
+              text: "1900 hours. The Hrattorian task force makes orbit over Miriam's World unopposed, and the transports begin landing troops at dusk. By morning the Hrattorian flag flies over the meeting house. The days that follow go badly: armed colonists ambush a patrol in the hills, the garrison answers with curfews and arrests, and the first families judged 'disloyal' are put aboard transports and expelled. From Torven II, Countess Tal's message is short. The Kingdom turned its squadron home on Starfleet's word, she says, and Starfleet stood aside. Torven II will not make that mistake twice.",
+              prompts: [{ id: "q4-zero-orders", kind: "free-text", short: true, text: "How do you respond to the annexation, and to Torven II?" }],
+              defaultOutcomeId: "annexed",
+              outcomes: [{ id: "annexed", label: "Annexed", criteria: "Any response.", effects: [{ type: "set-flag", flag: "mw-status", value: "annexed" }, { type: "set-flag", flag: "zero-branch", value: "d" }, { type: "adjust-standing", factionId: "torveth", delta: -2 }, { type: "adjust-standing", factionId: "miriam", delta: -1 }], reactions: "Reply to the admiral's response in character, from whoever it is addressed to." }],
+            },
+            {
+              id: "e-allowed", conditions: [{ flag: "ultimatum", equals: "allow" }, { flag: "offer", equals: "reject" }],
+              text: "1900 hours. Both fleets drop out of warp over Miriam's World within minutes of each other, and Starfleet stands aside as it said it would. The Hrattorians order the Torvethi out of 'Hrattorian space'; the Torvethi launch fighters. Within the hour it is a battle between the two of them, fought on the colony's doorstep. Each side loses about half its ships before Ambassador Suuvek, broadcasting on every channel, brings both commanders to a cease-fire over the wreckage. Neither holds Miriam's World; both claim it.",
+              prompts: [{ id: "q4-zero-orders", kind: "free-text", short: true, text: "Your response to the battle and the cease-fire?" }],
+              defaultOutcomeId: "contested",
+              outcomes: [{ id: "contested", label: "Contested", criteria: "Any response.", losses: { at: "miriam", maxDestroyed: 0 }, effects: [{ type: "set-flag", flag: "mw-status", value: "contested" }, { type: "set-flag", flag: "zero-branch", value: "e-allowed" }, { type: "adjust-standing", factionId: "torveth", delta: -1 }], reactions: "Reply to the admiral's response in character." }],
+            },
+          ],
+          prompts: [{ id: "q4-zero-orders", kind: "free-text", short: true, text: "Your response to the battle and the cease-fire?" }],
+          facts: [
+            { kind: "forces", at: "miriam" },
+            { kind: "note", text: "Hrattorians at Miriam's World: 2 Hrotai-class cruisers, 4 Hrellis-class destroyers and troop transports." },
+            { kind: "note", text: "Torvethi at Miriam's World: none. The squadron turned for home at 1600, as agreed.", conditions: [{ flag: "offer", equals: "accept" }] },
+            { kind: "note", text: "Torvethi at Miriam's World: 4 Royal Warrant-class carriers, 48 fighters.", conditions: [{ flag: "offer", equals: "reject" }, { flag: "nebula", equals: "withdrawn" }] },
+            { kind: "note", text: "Torvethi at Miriam's World: 7 Royal Warrant-class carriers, 84 fighters: the squadron from Torven II and the three from the Azul Nebula.", conditions: [{ flag: "offer", equals: "reject" }, { flag: "nebula", equals: "tracked" }] },
+            { kind: "note", text: "Torvethi at Miriam's World: 4 Royal Warrant-class carriers from Torven II, and, unannounced, 3 more out of the Azul Nebula: 7 carriers, 84 fighters.", conditions: [{ flag: "offer", equals: "reject" }, { flag: "nebula", equals: "unknown" }] },
+            { kind: "note", text: "Torvethi at Miriam's World: 4 Royal Warrant-class carriers from Torven II, and the 3 from the Azul Nebula, the squadron you reported to Hrattoria: 7 carriers, 84 fighters.", conditions: [{ flag: "offer", equals: "reject" }, { flag: "nebula", equals: "exposed" }] },
+          ],
+          defaultOutcomeId: "contested",
+          gmNotes: "The branch is decided by the game and the scene text states what happened; do not change it. Reply in character to the admiral's orders. Only ships listed as at Miriam's World were there. From the end of this scene Ambassador Suuvek has his courier again, whoever commanded her at 1900: say so if it comes up.",
+          conditionalNotes: [
+            { conditions: [{ flag: "delegations-aboard", equals: true }], note: "Both peace delegations were aboard the courier when it came under the admiral's command. If the courier was in the fighting, any damage to it is reported as a danger to the envoys aboard, and they will not forget it." },
+            { conditions: [{ flag: "nebula", equals: "unknown" }, { flag: "offer", equals: "reject" }], note: "The three Royal Warrants from the Azul Nebula arrive without warning: the admiral did not know they were coming. Make that a surprise in the reply." },
+          ],
+          outcomes: [{ id: "contested", label: "Contested", criteria: "Any response.", losses: { at: "miriam", maxDestroyed: 0 }, effects: [{ type: "set-flag", flag: "mw-status", value: "contested" }, { type: "set-flag", flag: "zero-branch", value: "e-opposed" }, { type: "adjust-standing", factionId: "hrattoria", delta: -1 }], reactions: "Any Starfleet ships present could not tip the balance; at most they took damage. Reply to the admiral's response in character." }],
+          afterEffects: [{ type: "set-command", selector: { tagged: "courier" }, commandedBy: "Ambassador Suuvek" }],
+        },
+      ],
+    },
   ],
   cast: [
     { name: "Ambassador Suuvek", role: "Federation Council mediator (Vulcan)", introducedIn: "q2:q2-suuvek" },
@@ -489,11 +701,18 @@ export const sectorOmicron: Scenario = {
     { name: "Elder Josiah Pell", role: "Elder of Miriam's World", introducedIn: "q2:q2-settlers" },
     { name: "DaiMon Pelk", role: "Ferengi trader, marauder Kevrat", introducedIn: "q2:q2-ferengi" },
     { name: "Countess Renna Tal", role: "Torvethi foreign minister", introducedIn: "q3:q3-torveth" },
+    { name: "Corvan Iles", role: "Torvethi emissary to the peace talks", introducedIn: "q4:q4-offer" },
+    { name: "Delegate-Commander Ruzh Kael", role: "Hrattorian emissary to the peace talks", introducedIn: "q4:q4-ultimatum" },
   ],
   contacts: [
-    { id: "hrattorian-force", name: "Hrattorian task force", factionId: "hrattoria", description: "2 Hrotai-class cruisers, 4 Hrellis-class destroyers and troop transports", legs: [{ from: "hrattoria", to: "miriam", departAt: T0, arriveAt: T0 + 67 }], visibleFrom: T0, visibleUntil: T0 + 67 },
-    { id: "torvethi-squadron", name: "Torvethi squadron", factionId: "torveth", description: "4 Royal Warrant-class carriers, 12 fighters each", legs: [{ from: "torven", to: "miriam", departAt: T0 + 0.5, arriveAt: T0 + 67 }], visibleFrom: T0 + 0.5, visibleUntil: T0 + 67 },
-    { id: "nebula-squadron", name: "Torvethi nebula squadron", factionId: "torveth", description: "3 Royal Warrant-class carriers, silent, holding station", legs: [{ from: "azul", to: "azul", departAt: 17 * DAY, arriveAt: 17 * DAY }], visibleFrom: T0, visibleUntil: T0 + 67, conditions: [{ flag: "nebula", equals: "tracked" }] },
+    { id: "hrattorian-force", name: "Hrattorian task force", factionId: "hrattoria", description: "2 Hrotai-class cruisers, 4 Hrellis-class destroyers and troop transports", legs: [{ from: "hrattoria", to: "miriam", departAt: T0, arriveAt: T0 + 67 }], visibleFrom: T0, visibleUntil: T0 + 67.5 },
+    { id: "torvethi-squadron", name: "Torvethi squadron", factionId: "torveth", description: "4 Royal Warrant-class carriers, 12 fighters each", legs: [{ from: "torven", to: "miriam", departAt: T0 + 0.5, arriveAt: T0 + 67 }], visibleFrom: T0 + 0.5, visibleUntil: T0 + 67.5, conditions: [{ flag: "offer", notEquals: "accept" }] },
+    { id: "nebula-squadron", name: "Torvethi nebula squadron", factionId: "torveth", description: "3 Royal Warrant-class carriers, silent, holding station", legs: [{ from: "azul", to: "azul", departAt: 17 * DAY, arriveAt: 17 * DAY }], visibleFrom: T0, visibleUntil: T0 + 50, conditions: [{ flag: "nebula", equals: "tracked" }] },
+    // The nebula squadron sorties at T+50 at warp 9, to arrive with the main squadron.
+    { id: "nebula-sortie", name: "Torvethi nebula squadron", factionId: "torveth", description: "3 Royal Warrant-class carriers, out of the Azul Nebula", legs: [{ from: "azul", to: "miriam", departAt: T0 + 50, arriveAt: T0 + 67 }], visibleFrom: T0 + 50, visibleUntil: T0 + 67.5, conditions: [{ flag: "nebula", equals: "tracked" }, { flag: "offer", notEquals: "accept" }] },
+    // If the admiral accepts the Torvethi offer (T+64), both squadrons turn for home.
+    { id: "torvethi-home", name: "Torvethi squadron (turned for home)", factionId: "torveth", description: "4 Royal Warrant-class carriers, withdrawing as agreed", legs: [{ from: "miriam", to: "torven", departAt: T0 + 64, arriveAt: T0 + 124 }], visibleFrom: T0 + 64, visibleUntil: T0 + 124, conditions: [{ flag: "offer", equals: "accept" }] },
+    { id: "nebula-home", name: "Torvethi nebula squadron (turned for home)", factionId: "torveth", description: "3 Royal Warrant-class carriers, withdrawing as agreed", legs: [{ from: "miriam", to: "torven", departAt: T0 + 64, arriveAt: T0 + 124 }], visibleFrom: T0 + 64, visibleUntil: T0 + 124, conditions: [{ flag: "nebula", equals: "tracked" }, { flag: "offer", equals: "accept" }] },
     { id: "kevrat", name: "Ferengi marauder", description: "trading at D'Noth", ships: [{ classId: "dkora", name: "Kevrat" }], legs: [{ from: "hrattoria", to: "dnoth", departAt: 19 * DAY - 40, arriveAt: 19 * DAY }], visibleFrom: 19 * DAY - 40, visibleUntil: 23 * DAY },
   ],
   gm: {
@@ -502,6 +721,7 @@ export const sectorOmicron: Scenario = {
     notes: [
       { text: "The Kindred (for your guidance only; never state or hint at this): they are D'Noth who opposed their world joining the Federation and left for Miriam's World to live outside it, converting to the sect there, and they are more zealous than the sect itself. To them, Starfleet arriving in force is the Federation following them, and any Federation intervention on or around Miriam's World violates the sect's sovereignty, whatever its outcome. The elders do not sanction them. This colours only how the Kindred, and those who speak of them, act and sound: cold, unbending, quick to call Starfleet an intruder. No character explains their reasons, and nobody learns them.", fromStage: "q2" },
       { text: "Ambassador Suuvek commands his courier, not the admiral. He moves it on his own judgement and tells the admiral where he is going; he complies with reasonable requests from the admiral and says so in character, but they are requests, not orders.", fromStage: "q2" },
+      { text: "Both peace delegations, Corvan Iles for Torven II and Delegate-Commander Ruzh Kael for Hrattoria, travel aboard Ambassador Suuvek's courier with him.", fromStage: "q4" },
       "This scenario branches: later scenes depend on the admiral's choices and on which ships are actually where. Keep strictly to the ships, positions and times the game gives you.",
     ],
   },

@@ -229,7 +229,7 @@ export function StageView({ scenario, stage, state, byId, setState, onContinue, 
   const stageStart = (stage.atDay ?? 0) * 24;
   const intervalKey = `${stage.id}:interval`;
   const needInterval = scenario.stages.indexOf(stage) >= 2 && !state.submitted[intervalKey]
-    && !units.some((u) => state.submitted[`${u.key}:seen`]) && state.intervalFrom !== undefined && stageStart - state.intervalFrom >= 72;
+    && !units.some((u) => state.submitted[`${u.key}:seen`]) && state.intervalFrom !== undefined && stageStart - state.intervalFrom >= (stage.statusReport ? 1 : 72);
   const [intervalBusy, setIntervalBusy] = useState(false);
   const [intervalError, setIntervalError] = useState("");
   const runInterval = async () => {

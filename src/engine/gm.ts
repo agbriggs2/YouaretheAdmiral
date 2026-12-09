@@ -6,7 +6,7 @@ import { TRANSIT, activeFactions, castSeen, locationName, nextCheckIn, readLines
 import type { ShipOrder } from "./state";
 import { cruiseWarp, distanceLy, formatClock, formatDuration, maxWarp, travelHours, unitTime } from "./travel";
 import type { Loss } from "./mechanics";
-import { contactsText } from "./mechanics";
+import { contactsNow, contactsText } from "./mechanics";
 
 /* The platform's "ask Claude" capability. Absent outside claude.ai. */
 type SampleFn = (input: string, opts?: Record<string, unknown>) => Promise<{ text: string }>;
@@ -212,26 +212,46 @@ function locationIds(s: Scenario): string {
 export type ShipUpdate = ShipOrder;
 export interface StatusUpdate { ship: string; available: boolean; reason?: string; hours?: number; outOfContact?: boolean; checkInHours?: number }
 
-function readThen(v: unknown, ids: Set<string>): ShipUpdate["then"] {
+/** A tracked contact a ship is ordered to shadow: where it is going, and when it gets there. */
+type Shadow = (id: unknown) => { to: string; arriveBy: number } | undefined;
+function shadowOf(s: Scenario, state: GameState, byId: ById): Shadow {
+  const now = state.clock ?? 0;
+  const cs = contactsNow(s, state, byId);
+  return (id) => {
+    const c = typeof id === "string" ? cs.find((x) => x.contact.id === id) : undefined;
+    if (!c) return undefined;
+    if (c.etaTo) return { to: c.etaTo.to, arriveBy: now + c.etaTo.hours };
+    return c.at ? { to: c.at, arriveBy: now } : undefined;
+  };
+}
+
+function readThen(v: unknown, ids: Set<string>, shadow: Shadow): ShipUpdate["then"] {
   const t = v as Record<string, unknown> | null;
   if (!t || typeof t !== "object" || typeof t.task !== "string") return undefined;
-  return { task: t.task.slice(0, 120), destination: typeof t.destination === "string" && ids.has(t.destination) ? t.destination : undefined, speed: t.speed, taskHours: typeof t.taskHours === "number" && t.taskHours > 0 ? Math.min(2160, t.taskHours) : undefined };
+  const sh = shadow(t.shadow);
+  return { task: t.task.slice(0, 120), destination: sh?.to ?? (typeof t.destination === "string" && ids.has(t.destination) ? t.destination : undefined), speed: t.speed, taskHours: typeof t.taskHours === "number" && t.taskHours > 0 ? Math.min(2160, t.taskHours) : undefined, arriveBy: sh?.arriveBy };
 }
 
 /** Read the GM's ship orders and new characters, keeping only valid ones. */
-function extras(s: Scenario, state: GameState, data: Record<string, unknown> | null): { shipUpdates: ShipUpdate[]; newCharacters: CastMember[]; speaker?: string; statusUpdates: StatusUpdate[] } {
+function extras(s: Scenario, state: GameState, data: Record<string, unknown> | null, byId: ById): { shipUpdates: ShipUpdate[]; newCharacters: CastMember[]; speaker?: string; statusUpdates: StatusUpdate[] } {
   const ids = new Set(s.locations.map((l) => l.id));
+  const shadow = shadowOf(s, state, byId);
   const names = new Set(state.fleet.map((f) => f.name.toLowerCase()));
   const ups = Array.isArray(data?.shipUpdates) ? (data!.shipUpdates as Record<string, unknown>[]) : [];
   const shipUpdates = ups.filter((u) => typeof u?.ship === "string" && names.has((u.ship as string).toLowerCase()))
-    .map((u) => ({
-      ship: u.ship as string,
-      destination: typeof u.destination === "string" && ids.has(u.destination) ? u.destination : undefined,
-      speed: u.speed,
-      task: typeof u.task === "string" ? u.task.slice(0, 120) : "",
-      taskHours: typeof u.taskHours === "number" && u.taskHours > 0 ? Math.min(2160, u.taskHours) : undefined,
-      then: readThen(u.then, ids),
-    }));
+    .map((u) => {
+      // Shadowing a tracked contact: go where it goes, arriving with it.
+      const sh = shadow(u.shadow);
+      return {
+        ship: u.ship as string,
+        destination: sh?.to ?? (typeof u.destination === "string" && ids.has(u.destination) ? u.destination : undefined),
+        speed: u.speed,
+        task: typeof u.task === "string" ? u.task.slice(0, 120) : "",
+        taskHours: typeof u.taskHours === "number" && u.taskHours > 0 ? Math.min(2160, u.taskHours) : undefined,
+        arriveBy: sh?.arriveBy,
+        then: readThen(u.then, ids, shadow),
+      };
+    });
   const known = new Set(castSeen(s, state).map((c) => c.name.toLowerCase()));
   const chars = Array.isArray(data?.newCharacters) ? (data!.newCharacters as Record<string, unknown>[]) : [];
   const newCharacters = chars.filter((c) => typeof c?.name === "string" && typeof c.role === "string" && !known.has((c.name as string).toLowerCase()))
@@ -245,7 +265,7 @@ function extras(s: Scenario, state: GameState, data: Record<string, unknown> | n
   return { shipUpdates, newCharacters, speaker, statusUpdates };
 }
 
-const EXTRAS_SPEC = `"speaker": "<who is speaking: name and post, e.g. Captain Ingrid Quintero, USS Atalanta>", "shipUpdates": [{"ship": "<exact ship name from the fleet>", "destination": "<location id where the ship should be or go; omit to leave it where it is or on its current journey>", "speed": "<cruise, maximum, or a warp factor; only when it must travel>", "task": "<what it is doing now, under 12 words>", "taskHours": <for a finite or time-limited task, how many hours it lasts once the ship is there: a survey, a delivery, an escort run, or a hold or wait with a time limit ("hold for 18 hours"); omit for open-ended duties such as patrol or station-keeping>, "then": {"task": "<what the ship does when that time is up, under 12 words>", "destination": "<location id, if it then moves>", "speed": "<cruise, maximum or a warp factor>", "taskHours": <if that next task is also time-limited>} only when the orders say what follows ("hold 18 hours, then shadow the squadron"); the game carries it out at that time}] for every ship these orders send somewhere or give a new task (an empty list if none), "newCharacters": [{"name": "<full name>", "role": "<who they are, a few words>"}] for any named person your reply introduces who isn't already listed (an empty list if none), and "statusUpdates": [{"ship": "<exact ship name>", "available": false, "reason": "<why it is out of action>", "hours": <how long until it is back, if known>, "outOfContact": <true if it is away by choice on a mission, e.g. scouting inside a nebula>, "checkInHours": <for an out-of-contact ship, hours between scheduled check-ins: 168 (weekly) unless the admiral ordered otherwise>}] to take a ship out of action when the story clearly makes it unable to act for a time (laid up for repairs), and ALWAYS when your reply sends a ship somewhere it cannot communicate from, such as inside a nebula (outOfContact true, with hours until its mission ends if known; a ship that only works the nebula's edge and keeps its signal open stays in contact); a ship ordered to check in more often than weekly may take longer over its task, so lengthen "hours" to suit, or [{"ship": "<exact ship name>", "available": true}] to bring an UNAVAILABLE ship back when the story clearly calls for it; use sparingly, and an empty list if none`;
+const EXTRAS_SPEC = `"speaker": "<who is speaking: name and post, e.g. Captain Ingrid Quintero, USS Atalanta>", "shipUpdates": [{"ship": "<exact ship name from the fleet>", "destination": "<location id where the ship should be or go; omit to leave it where it is or on its current journey>", "speed": "<cruise, maximum, or a warp factor; only when it must travel>", "shadow": "<the id of a tracked force (from OTHER FORCES) when the ship is ordered to shadow, trail or escort it: the game then sends it where that force is going, arriving with it; omit otherwise>", "task": "<what it is doing now, under 12 words>", "taskHours": <for a finite or time-limited task, how many hours it lasts once the ship is there: a survey, a delivery, an escort run, or a hold or wait with a time limit ("hold for 18 hours"); omit for open-ended duties such as patrol or station-keeping>, "then": {"task": "<what the ship does when that time is up, under 12 words>", "destination": "<location id, if it then moves>", "speed": "<cruise, maximum or a warp factor>", "taskHours": <if that next task is also time-limited>, "shadow": "<contact id, if it then shadows a tracked force>"} only when the orders say what follows ("hold 18 hours, then shadow the squadron"); the game carries it out at that time}] for every ship these orders send somewhere or give a new task (an empty list if none), "newCharacters": [{"name": "<full name>", "role": "<who they are, a few words>"}] for any named person your reply introduces who isn't already listed (an empty list if none), and "statusUpdates": [{"ship": "<exact ship name>", "available": false, "reason": "<why it is out of action>", "hours": <how long until it is back, if known>, "outOfContact": <true if it is away by choice on a mission, e.g. scouting inside a nebula>, "checkInHours": <for an out-of-contact ship, hours between scheduled check-ins: 168 (weekly) unless the admiral ordered otherwise>}] to take a ship out of action when the story clearly makes it unable to act for a time (laid up for repairs), and ALWAYS when your reply sends a ship somewhere it cannot communicate from, such as inside a nebula (outOfContact true, with hours until its mission ends if known; a ship that only works the nebula's edge and keeps its signal open stays in contact); a ship ordered to check in more often than weekly may take longer over its task, so lengthen "hours" to suit, or [{"ship": "<exact ship name>", "available": true}] to bring an UNAVAILABLE ship back when the story clearly calls for it; use sparingly, and an empty list if none`;
 
 function secretsText(s: Scenario, state: GameState): string {
   // Only secrets introduced up to the current stage; later ones don't exist yet.
@@ -354,7 +374,7 @@ Respond with only a JSON object: {"outcomeId": "<one id from the list>", "subjec
     outcome,
     subject: typeof data?.subject === "string" ? data.subject : inp.title,
     body: typeof data?.body === "string" ? data.body : res.text,
-    ...extras(s, state, data),
+    ...extras(s, state, data, byId),
     losses,
   };
 }
@@ -399,7 +419,7 @@ Work out what the admiral's standing orders led to during the gap, and nothing m
 - Ships with nothing pending carry on as they are. A finished task becomes routine station-keeping.
 - Do NOT add plot: no new events, incidents, discoveries, contacts or moves by other powers, no losses, no standing changes, and nothing about what happens next. The next stage's briefing covers the world; you cover only the admiral's own ships.
 
-Then write a short note from the admiral's chief of staff summarising, ship by ship and only where something changed, what happened in the gap (under 120 words, plain text, no headings or bullets; if nothing changed, say so in one sentence).
+${stage.statusReportNotes ? `- ${stage.statusReportNotes}\n\n` : ""}Then write a short note from the admiral's chief of staff summarising, ship by ship and only where something changed, what happened in the gap (under 120 words, plain text, no headings or bullets; if nothing changed, say so in one sentence).
 
 Respond with only a JSON object: {"from": "<speaker, name and post>", "subject": "<short subject>", "body": "<the note>", "placements": [{"ship": "<exact ship name>", "at": "<location id where the ship is when the stage opens; one of: ${locationIds(s)}>", "task": "<what it is doing now, under 12 words>", "taskHours": <hours left on a finite task; omit for ongoing duties>}] for every ship whose position or task changed during the gap (an empty list if none), "statusUpdates": [{"ship": "<exact ship name>", "available": false, "reason": "<why>", "hours": <how much longer>, "outOfContact": <true if away by choice on a mission>, "checkInHours": <hours between check-ins, 168 unless ordered otherwise>}] only for a ship that is still out of contact or out of action when the stage opens, or {"ship": "...", "available": true} for one that came back into contact (an empty list if none)}`;
   const res = await sample(prompt, { modelTier: "complex", cache: false });
@@ -414,7 +434,7 @@ Respond with only a JSON object: {"from": "<speaker, name and post>", "subject":
     subject: typeof data?.subject === "string" ? (data.subject as string) : "The intervening weeks",
     body: typeof data?.body === "string" ? (data.body as string) : res.text,
     placements,
-    statusUpdates: extras(s, state, data).statusUpdates,
+    statusUpdates: extras(s, state, data, byId).statusUpdates,
   };
 }
 

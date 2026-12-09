@@ -1,4 +1,4 @@
-# Sector Omicron: scene plan (draft 3; Questions One to Three built)
+# Sector Omicron: scene plan (draft 3; Questions One to Four built)
 
 For critique before building. It is Andrew's scenario with the four agreed changes:
 
@@ -341,6 +341,44 @@ The result sets the flag `mw-status`:
 | a, b-repelled, c | free |
 | b-overwhelmed, d | annexed |
 | e | contested |
+
+**Built (v0.4).** Notes from the build:
+
+- **Status Report at T+63.** Q4 always opens with one (a new per-stage `statusReport` switch), though the gap is only 39 hours. It covers ship positions only; the evacuation, the elders and the delegations are left to the scenes.
+- **q4-nebula (T+63, only if `nebula = tracked`).** The starbase reports that the nebula squadron broke out at T+50 at warp 9 and arrives with the main squadron at T+67. Untracked, it isn't shown and appears at zero hour as a surprise.
+- **q4-elders.** The plan's "via Venn" fallback no longer works, because the transmitter went silent in Q3. With no away team, Pell's message comes through Suuvek, who went down when the courier made orbit. One outcome, no standing change; the prompt is a short reply to Pell.
+- **q4-rescue.** The game picks the variant from the capacity under your command at Miriam's World (Suuvek's courier not counted). Need: 850, since 150 refuse.
+  - Full capacity: Rescued (D'Noth +1), Rescued against the elders (D'Noth +1, Miriam −1) or Deferred (D'Noth −1).
+  - Short: Partial or Deferred.
+  - None: Impossible (D'Noth −1).
+  - Choice flag `rescue-choice`; outcome flag `rescue`.
+- **q4-offer (T+64).** Choice flag `offer`. Accept: Torveth +1. Reject: Torveth −1. On accept, the board shows both squadrons turned for home.
+- **q4-ultimatum (T+65).** Choice flag `ultimatum`. Oppose: Hrattoria −1. Allow: Hrattoria +1.
+- **q4-suuvek (T+65.5).** Choice flag `courier-command`. Outcomes:
+  - Retaken with the delegations aboard;
+  - Retaken with them transferred (only if another ship is there);
+  - Left with Suuvek.
+  - Retaken costs Hrattoria −1 and Torveth −1.
+  - Suuvek gets the courier back after zero hour either way.
+- **q4-zero (T+67).** The game picks the branch: a, b, c, d, e-allowed, or e-opposed as written. The scene states the forces, including Torvethi numbers that depend on the offer and on the nebula flag.
+  - b: three bands with loss caps 0/1/2.
+  - c and e: damage only.
+  - Ships under someone else's command (the courier) never take losses.
+  - Sets `mw-status` and `zero-branch`.
+
+  | Branch | Standings |
+  |---|---|
+  | a | Torveth +1, Miriam +1 |
+  | b clean | Hrattoria −2, Torveth +1, Miriam +1 |
+  | b at a cost | Hrattoria −2, Torveth +1 |
+  | b overwhelmed | Hrattoria −1 |
+  | c | Hrattoria −2, Torveth +1 |
+  | d | Torveth −2, Miriam −1 |
+  | e-allowed | Torveth −1 |
+  | e-opposed | Hrattoria −1 |
+- **Nebula squadron when `exposed`.** It is treated as present, like `unknown`; only `withdrawn` keeps it away.
+- **Shadowing (engine).** A ship ordered to shadow a tracked force now arrives with it rather than on its own timetable. Before this, a shadowing ship could miss zero hour by half an hour.
+- **Status Report placements.** They no longer move a ship that is still on a timed journey.
 
 ### Question Five: The Kindred (day 66 onward)
 

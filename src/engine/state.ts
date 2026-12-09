@@ -1,6 +1,6 @@
 import { pickShipName } from "../data/shipNames";
 import type { Coords } from "./travel";
-import { distanceLy, formatDuration, locationCoords, speedToWarp, travelHours } from "./travel";
+import { distanceLy, formatDuration, locationCoords, maxWarp, speedToWarp, travelHours } from "./travel";
 import type { Availability, Condition, Effect, FleetRules, Scenario, ShipSelector } from "./scenarioTypes";
 import type { ShipClass } from "./shipTypes";
 import { totalRating, isSingleOnly, isCombatVessel, isHeavyModern } from "./shipTypes";
@@ -39,7 +39,7 @@ export interface FleetShip {
   /** When a finite or timed task (not open-ended patrol or station-keeping) is expected to be done, in hours since the posting began. */
   taskUntil?: number;
   /** What the ship does when taskUntil comes (a timed hold, then a move): carried out by the engine. */
-  thenOrder?: { destination?: string; warp?: number; task: string; taskHours?: number };
+  thenOrder?: { destination?: string; warp?: number; task: string; taskHours?: number; arriveBy?: number };
 }
 
 /** A ship that can act: not out of action. */
@@ -210,6 +210,8 @@ export function placeShips(s: Scenario, state: GameState, placements: { ship: st
   return state.fleet.map((f) => {
     const p = placements.find((x) => x.ship.toLowerCase() === f.name.toLowerCase());
     if (!p || f.unavailable || f.hostileControl || !s.locations.some((l) => l.id === p.at)) return f;
+    // A ship the game still has on a timed journey stays on it: the game, not the GM, says when it arrives.
+    if (f.route && f.route.arriveAt > now) return { ...f, task: p.task || f.task };
     return { ...f, location: p.at, route: undefined, destination: undefined, transitSince: undefined, task: p.task || f.task, taskUntil: p.taskHours ? now + p.taskHours : undefined };
   });
 }
@@ -262,12 +264,13 @@ export function shipCoords(s: Scenario, state: GameState, f: FleetShip): Coords 
   return locationCoords(s, f.location === TRANSIT ? undefined : f.location);
 }
 
-export interface ShipOrder { ship: string; destination?: string; speed?: unknown; task: string; /** Hours a finite or timed task takes once the ship is there; absent for open-ended duties. */ taskHours?: number; /** What to do when that time is up. */ then?: { destination?: string; speed?: unknown; task: string; taskHours?: number } }
+export interface ShipOrder { ship: string; destination?: string; speed?: unknown; task: string; /** Hours a finite or timed task takes once the ship is there; absent for open-ended duties. */ taskHours?: number; /** Shadowing a tracked contact: arrive with it (this sector hour), or as soon after as the ship can. */ arriveBy?: number; /** What to do when that time is up. */ then?: { destination?: string; speed?: unknown; task: string; taskHours?: number; arriveBy?: number } }
 
 /** A follow-on order, kept only when the first task has a time limit. */
 function thenOf(o: ShipOrder, c?: ShipClass): FleetShip["thenOrder"] {
   if (!o.taskHours || !o.then?.task) return undefined;
-  return { destination: o.then.destination, warp: o.then.destination ? speedToWarp(o.then.speed, c) : undefined, task: o.then.task, taskHours: o.then.taskHours };
+  // A shadowing ship keeps pace with what it follows, so it may need its full speed.
+  return { destination: o.then.destination, warp: o.then.destination ? (o.then.arriveBy !== undefined ? maxWarp(c) : speedToWarp(o.then.speed, c)) : undefined, task: o.then.task, taskHours: o.then.taskHours, arriveBy: o.then.arriveBy };
 }
 
 /** Apply the GM's ship orders: a new destination starts a timed journey; arrival is the engine's job. */
@@ -291,7 +294,9 @@ export function moveShips(s: Scenario, state: GameState, orders: ShipOrder[], by
     const warp = speedToWarp(o.speed, byId[f.classId]);
     const ly = from && to ? distanceLy(from, to) : 0;
     if (ly < 0.05) return { ...f, location: o.destination, destination: undefined, route: undefined, transitSince: undefined, task, taskUntil: o.taskHours ? now + o.taskHours : undefined, thenOrder: thenOf(o, byId[f.classId]) };
-    const hours = travelHours(ly, warp);
+    // Shadowing: arrive with the contact followed, or as soon after as the ship can make it.
+    const fastest = travelHours(ly, o.arriveBy !== undefined ? maxWarp(byId[f.classId]) : warp);
+    const hours = o.arriveBy !== undefined ? Math.max(fastest, o.arriveBy - now) : fastest;
     return { ...f, location: TRANSIT, destination: o.destination, transitSince: undefined, task, taskUntil: o.taskHours ? now + hours + o.taskHours : undefined, thenOrder: thenOf(o, byId[f.classId]), route: { from, to: o.destination, departAt: now, arriveAt: now + hours, warp } };
   });
 }
@@ -363,7 +368,8 @@ function finishTask(s: Scenario, f: FleetShip): FleetShip {
   const here = f.route ? undefined : locationCoords(s, f.location);
   const to = t.destination ? locationCoords(s, t.destination) : undefined;
   if (t.destination && here && to && t.destination !== f.location) {
-    const hours = travelHours(distanceLy(here, to), t.warp ?? 6);
+    const fastest = travelHours(distanceLy(here, to), t.warp ?? 6);
+    const hours = t.arriveBy !== undefined ? Math.max(fastest, t.arriveBy - at) : fastest;
     return { ...f, location: TRANSIT, destination: t.destination, task: t.task, thenOrder: undefined, taskUntil: t.taskHours ? at + hours + t.taskHours : undefined, route: { from: here, to: t.destination, departAt: at, arriveAt: at + hours, warp: t.warp } };
   }
   return { ...f, task: t.task, thenOrder: undefined, taskUntil: t.taskHours ? at + t.taskHours : undefined };
@@ -736,6 +742,10 @@ export function conditionsMet(state: GameState, conds: Condition[] | undefined, 
     if ("flag" in c) return "notEquals" in c ? state.flags[c.flag] !== c.notEquals : state.flags[c.flag] === c.equals;
     if ("combatVesselsAt" in c) {
       const n = shipsAt(state, c.combatVesselsAt).filter((f) => isCombatVessel(byId[f.classId])).length;
+      return (c.atLeast === undefined || n >= c.atLeast) && (c.atMost === undefined || n <= c.atMost);
+    }
+    if ("evacuationAt" in c) {
+      const n = shipsAt(state, c.evacuationAt).reduce((t, f) => t + (byId[f.classId]?.evacuation ?? 0), 0);
       return (c.atLeast === undefined || n >= c.atLeast) && (c.atMost === undefined || n <= c.atMost);
     }
     if ("heavyModernAt" in c) return shipsAt(state, c.heavyModernAt).some((f) => isHeavyModern(byId[f.classId])) === c.present;

@@ -246,5 +246,55 @@ ok(hit.departed.some((d) => d.name === "Kestrel" && d.fate === "destroyed"), "th
   ok(!edge[0].unavailable, "edge work stays in contact");
 }
 
+// Question Four: evacuation conditions, note facts, shadowing, placement guard, courier stands clear, zero-hour branches.
+{
+  const { moveShips, advanceClock, placeShips, conditionsMet, newGame, applyEffects } = await import("../src/engine/state");
+  const { factLines, applyLosses, pickVariant } = await import("../src/engine/mechanics");
+  const { sectorOmicron: O } = await import("../src/scenarios/sectorOmicron");
+  const { shipsByIdFor } = await import("../src/data/ships");
+  const byId = shipsByIdFor(O.shipRoster);
+  const mk = (name: string, classId: string, extra: any = {}) => ({ uid: name, classId, name, assignment: "", mission: "", justification: "", addedIn: "q1-fleet", location: "miriam", ...extra });
+  const q4 = O.stages.find((x) => x.id === "q4")!;
+  const ev = (id: string) => q4.events!.find((e) => e.id === id)!;
+  const base = { ...newGame(O), clock: 1143, starbase: { locationId: "dnoth" } as any,
+    fleet: [mk("Fearless", "excelsior"), mk("Bergen", "sydney"), mk("Garibaldi", "defiant"), mk("Ride", "saber"), mk("Benedick", "saber"), mk("Freya", "intrepid", { commandedBy: "Ambassador Suuvek", tags: ["courier"] })] } as any;
+  const cap = base.fleet.filter((f: any) => !f.commandedBy).reduce((t: number, f: any) => t + (byId[f.classId].evacuation ?? 0), 0);
+  ok(conditionsMet(base, [{ evacuationAt: "miriam", atLeast: 850 }], byId), `evacuation condition counts ships present (${cap})`);
+  ok(pickVariant(ev("q4-rescue"), base, byId)?.id === "full", "rescue: full capacity variant");
+  const onlyFreya = { ...base, fleet: base.fleet.filter((f: any) => f.name === "Freya") };
+  ok(pickVariant(ev("q4-rescue"), onlyFreya, byId) === undefined, "rescue: Suuvek's courier alone doesn't count, so impossible");
+  ok(!factLines(O, onlyFreya, [{ kind: "evacuation", at: "miriam", need: 850 }], byId)[0].includes("Freya 1") && factLines(O, onlyFreya, [{ kind: "evacuation", at: "miriam", need: 850 }], byId)[0].includes("Not counted"), "evacuation fact notes but doesn't count the courier");
+  const notes = (flags: any) => factLines(O, { ...base, flags }, ev("q4-zero").facts, byId).join(" | ");
+  ok(/7 Royal Warrant/.test(notes({ offer: "reject", nebula: "tracked" })) && !/turned for home/.test(notes({ offer: "reject", nebula: "tracked" })), "zero hour: tracked nebula squadron joins if rejected");
+  ok(/turned for home/.test(notes({ offer: "accept", nebula: "tracked" })), "zero hour: accepted, Torveth gone");
+  ok(/unannounced/.test(notes({ offer: "reject", nebula: "unknown" })), "zero hour: untracked squadron is a surprise");
+  ok(/4 Royal Warrant-class carriers, 48/.test(notes({ offer: "reject", nebula: "withdrawn" })), "zero hour: withdrawn squadron stays away");
+  // Branches
+  const z = (flags: any, s: any = base) => pickVariant(ev("q4-zero"), { ...s, flags: { ...s.flags, ...flags } }, byId)?.id ?? "e-opposed";
+  ok(z({ ultimatum: "oppose", offer: "accept" }) === "b-battle", "4 combat vessels (courier not counted): branch b");
+  const retaken = applyEffects(base, [{ type: "set-command", selector: { tagged: "courier" }, commandedBy: null }], "q4", byId);
+  ok(z({ ultimatum: "oppose", offer: "accept" }, retaken) === "a-withdraw", "courier retaken makes 5: branch a");
+  ok(z({ ultimatum: "oppose", offer: "reject" }) === "c-rout", "Defiant present, rejected: branch c");
+  const light = { ...base, fleet: base.fleet.filter((f: any) => f.name !== "Garibaldi") };
+  ok(z({ ultimatum: "oppose", offer: "reject" }, light) === "e-opposed", "no heavy modern ship, rejected: branch e");
+  ok(z({ ultimatum: "allow", offer: "accept" }) === "d-annexed" && z({ ultimatum: "allow", offer: "reject" }) === "e-allowed", "allow: d or e");
+  const after = applyEffects(retaken, ev("q4-zero").afterEffects, "q4", byId);
+  ok(after.fleet.find((f: any) => f.name === "Freya").commandedBy === "Ambassador Suuvek", "Suuvek has the courier back after zero hour");
+  // Losses never touch a ship someone else commands
+  const hit = applyLosses(base, "miriam", 2, [{ ship: "Freya", fate: "destroyed" }, { ship: "Ride", fate: "destroyed" }], "Lost", "k", "q4", byId);
+  ok(hit.fleet.some((f: any) => f.name === "Freya") && !hit.fleet.some((f: any) => f.name === "Ride"), "courier under Suuvek stands clear of losses");
+  // Shadowing: arrive with the contact
+  const at = { ...base, clock: 1104, fleet: [mk("Atlas", "steamrunner", { location: "hrattoria" })] };
+  const sh = moveShips(O, at, [{ ship: "Atlas", destination: "miriam", task: "Shadowing", arriveBy: 1147 }], byId);
+  ok(Math.abs(sh[0].route!.arriveAt - 1147) < 0.01, "shadowing ship arrives with the force it follows");
+  const fast = moveShips(O, { ...at, fleet: [mk("Atlas", "steamrunner", { location: "dnoth" })] }, [{ ship: "Atlas", destination: "miriam", task: "Shadowing", arriveBy: 1105 }], byId);
+  ok(fast[0].route!.arriveAt > 1105, "but no sooner than her top speed allows");
+  // Placement can't teleport a ship still on a timed journey
+  const tr = { ...at, fleet: [mk("Atlas", "steamrunner", { location: "transit", route: { to: "miriam", departAt: 1100, arriveAt: 1147 } })] };
+  const pl = placeShips(O, tr, [{ ship: "Atlas", at: "miriam", task: "Arrived" }]);
+  ok(pl[0].location === "transit" && pl[0].task === "Arrived", "status report placement leaves an in-transit ship on its journey");
+  ok(advanceClock(O, tr, 1147).fleet[0].location === "miriam", "and she arrives at zero hour");
+}
+
 console.log(fails ? `\n${fails} FAILED` : "\nAll passed");
 process.exit(fails ? 1 : 0);

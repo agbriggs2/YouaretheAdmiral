@@ -251,6 +251,10 @@ export interface Stage {
   events?: GameEvent[];          // crises and developments, in order
   onEnter?: Effect[];
   secrets?: Secret[];
+  /** Always open with a Status Report on what standing orders led to since the last scene, however short the gap. */
+  statusReport?: boolean;
+  /** Extra direction for that Status Report (e.g. what it must leave to the scenes that follow). */
+  statusReportNotes?: string;
 }
 
 /** How the GM responds to a stage's own prompts (before its events). */
@@ -333,7 +337,9 @@ export type Fact =
   /** Evacuation capacity of the ships at a place, against what is needed. */
   | { kind: "evacuation"; at: string; need: number }
   /** Which ships could reach a place within so many hours, at cruise or at maximum. */
-  | { kind: "reach"; at: string; withinHours: number };
+  | { kind: "reach"; at: string; withinHours: number }
+  /** A line of authored text, shown only while its conditions hold (e.g. which foreign ships are present). */
+  | { kind: "note"; text: string; conditions?: Condition[] };
 
 export interface Outcome {
   id: string;
@@ -380,6 +386,8 @@ export type Condition =
   | { combatVesselsAt: string; atLeast?: number; atMost?: number }
   /** Whether a heavy modern ship under the admiral's command is at a place. */
   | { heavyModernAt: string; present: boolean }
+  /** Evacuation capacity (people) of the ships under the admiral's command at a place, not in transit. */
+  | { evacuationAt: string; atLeast?: number; atMost?: number }
   | { standing: string; atLeast?: number; atMost?: number }
   | { fleetHasTag: string };
 

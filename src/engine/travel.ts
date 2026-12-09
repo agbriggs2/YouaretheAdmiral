@@ -82,7 +82,7 @@ export function unitTime(st: Stage, ev?: GameEvent): number {
 
 export function formatDuration(h: number): string {
   if (h < 1) return "under an hour";
-  if (h < 36) return `${Math.round(h)} hours`;
+  if (h < 36) { const n = Math.round(h); return `${n} hour${n === 1 ? "" : "s"}`; }
   const d = h / 24;
   return d < 10 ? `${d.toFixed(1)} days` : `${Math.round(d)} days`;
 }
