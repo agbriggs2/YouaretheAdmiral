@@ -653,6 +653,9 @@ function selectShips(state: GameState, sel: ShipSelector, count: number, byId: R
     return c ? totalRating(c) * 10000 + (c.lengthM ?? 0) : 0;
   };
   if (sel === "strongest") return fleet.sort((a, b) => score(b) - score(a)).slice(0, count);
+  if (sel === "largest-mixed") {
+    return fleet.filter((f) => byId[f.classId]?.combatRole === "combat-capable" && !f.commandedBy).sort((a, b) => (byId[b.classId]?.lengthM ?? 0) - (byId[a.classId]?.lengthM ?? 0)).slice(0, Math.min(count, 1));
+  }
   if (sel === "weakest-combat") {
     return fleet.filter((f) => byId[f.classId]?.combatRole !== "non-combat").sort((a, b) => score(a) - score(b)).slice(0, count);
   }
@@ -689,7 +692,7 @@ export function applyEffects(state: GameState, effects: Effect[] | undefined, st
       }
       case "set-command": {
         const ids = new Set(selectShips(s, e.selector, 99, byId).map((g) => g.uid));
-        s = { ...s, fleet: s.fleet.map((f) => ids.has(f.uid) ? { ...f, commandedBy: e.commandedBy ?? undefined, hostileControl: e.commandedBy ? !!e.hostile || undefined : undefined } : f) };
+        s = { ...s, fleet: s.fleet.map((f) => ids.has(f.uid) ? { ...f, commandedBy: e.commandedBy ?? undefined, hostileControl: e.commandedBy ? !!e.hostile || undefined : undefined, ...(e.task ? { task: e.task } : {}) } : f) };
         break;
       }
       case "move-ship": {
@@ -742,7 +745,8 @@ export function applyEffects(state: GameState, effects: Effect[] | undefined, st
 
 /** Ships under the admiral's own command that have arrived at a place (not in transit). */
 export function shipsAt(state: GameState, at: string): FleetShip[] {
-  return state.fleet.filter((f) => f.location === at && !f.route && !f.commandedBy && !f.unavailable);
+  // A ship out of contact by choice (searching inside a nebula) is still physically there.
+  return state.fleet.filter((f) => f.location === at && !f.route && !f.commandedBy && (!f.unavailable || f.unavailable.outOfContact));
 }
 
 export function conditionsMet(state: GameState, conds: Condition[] | undefined, byId: Record<string, ShipClass>): boolean {
@@ -761,6 +765,7 @@ export function conditionsMet(state: GameState, conds: Condition[] | undefined, 
       const v = state.standings[c.standing] ?? 0;
       return (c.atLeast === undefined || v >= c.atLeast) && (c.atMost === undefined || v <= c.atMost);
     }
+    if ("shipTagged" in c) return state.fleet.some((f) => (f.tags ?? []).includes(c.shipTagged));
     return state.fleet.some((f) => !f.unavailable && byId[f.classId]?.tags.includes(c.fleetHasTag));
   });
 }

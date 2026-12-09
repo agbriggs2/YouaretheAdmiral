@@ -151,7 +151,7 @@ export function StageView({ scenario, stage, state, byId, setState, onContinue, 
   const unsupported = (stage.events ?? []).some((ev) => ev.prompts.some((p) => !SUPPORTED.includes(p.kind)));
 
   // A unit is complete once answered, and any ships it added have duties.
-  const added = (u: Unit) => state.fleet.filter((f) => u.prompts.some((p) => p.kind === "reinforcement" && p.id === f.addedIn));
+  const added = (u: Unit) => state.fleet.filter((f) => u.prompts.some((p) => p.kind === "reinforcement" && !p.forSuccessor && p.id === f.addedIn));
   const complete = (u: Unit) => !!state.submitted[u.key] && (added(u).length === 0 || checkAssignments(added(u)).ok);
   const lostText = (u: Unit, text: string) => {
     const names = state.departed.filter((d) => d.lostIn === u.key).map((d) => `the ${d.name} (${byId[d.classId]?.name ?? d.classId} class)`);

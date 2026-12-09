@@ -273,7 +273,7 @@ export type Prompt =
   /** flag: once sent, the chosen option's id is stored in this flag, for conditions. */
   | { id: string; kind: "choice"; text: string; options: { id: string; label: string }[]; flag?: string }
   /** Request specific reinforcements; the engine allocates them like the opening fleet. */
-  | { id: string; kind: "reinforcement"; text: string; slots: ReinforcementSlot[]; arrivesInHours?: number }
+  | { id: string; kind: "reinforcement"; text: string; slots: ReinforcementSlot[]; arrivesInHours?: number; /** Ships for the admiral's successor: shown arriving, but the admiral gives them no duties. */ forSuccessor?: boolean }
   /** Pick one ship from the player's current fleet (combatOnly: warships and combat-capable ships only; notFlagship: not the flagship). */
   | { id: string; kind: "ship-choice"; text: string; combatOnly?: boolean; notFlagship?: boolean };
 
@@ -363,7 +363,7 @@ export type Effect =
   /** Mark ships so later effects and conditions can find them, e.g. the ambassador's courier. */
   | { type: "tag-ship"; selector: ShipSelector; tag: string }
   /** Put ships under someone else's command (null: back under the admiral). hostile: seized, and not Starfleet's to move. */
-  | { type: "set-command"; selector: ShipSelector; commandedBy: string | null; hostile?: boolean }
+  | { type: "set-command"; selector: ShipSelector; commandedBy: string | null; hostile?: boolean; task?: string }
   /** The scenario moves ships: a timed journey like any other. */
   | { type: "move-ship"; selector: ShipSelector; to: string; speed?: string | number; task: string }
   /** Take ships out of action: still the admiral's, but unable to act. forHours: back automatically after that long (at returnTo, if given); absent: until something brings them back. */
@@ -374,6 +374,7 @@ export type Effect =
 export type ShipSelector =
   | "strongest"                  // highest total rating (ties: longer hull)
   | "weakest-combat"
+  | "largest-mixed"              // the largest combat-capable ship that isn't a warship (by hull length), under the admiral's command
   | { assignment: string }       // e.g. ships the player assigned to "patrol"
   | { addedIn: string }          // ships added by a given prompt id
   | { tagged: string }           // ships marked with tag-ship
@@ -389,7 +390,9 @@ export type Condition =
   /** Evacuation capacity (people) of the ships under the admiral's command at a place, not in transit. */
   | { evacuationAt: string; atLeast?: number; atMost?: number }
   | { standing: string; atLeast?: number; atMost?: number }
-  | { fleetHasTag: string };
+  | { fleetHasTag: string }
+  /** A ship in the admiral's fleet (in any state, but not destroyed) carries this ship tag, e.g. the courier. */
+  | { shipTagged: string };
 
 // ── Checkpoints and state ──────────────────────────────
 

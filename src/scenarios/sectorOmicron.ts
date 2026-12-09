@@ -14,7 +14,7 @@ import { ROSTER_2380 } from "../data/rosters";
  *   (52.7 h at warp 9, against 55 h available in Question Three).
  * The Federation border runs from x 11.0 at the northern edge to x 10.5 at the southern edge.
  *
- * Built question by question; this build holds Questions One to Four.
+ * Built question by question; all five questions are now in.
  */
 const DAY = 24;
 const T0 = 45 * DAY; // Question Three: the Hrattorian launch
@@ -22,8 +22,7 @@ const T0 = 45 * DAY; // Question Three: the Hrattorian launch
 export const sectorOmicron: Scenario = {
   id: "sector-omicron",
   title: "Sector Omicron",
-  version: "0.4",
-  incomplete: true,
+  version: "1.0",
   complexity: "medium",
   source: { name: "You're the Admiral — Sector Omicron (original scenario)", author: "Andrew Briggs" },
   era: "TNG",
@@ -179,7 +178,7 @@ export const sectorOmicron: Scenario = {
         prompt: "Movement orders. Your ships are mustering at Starbase 14, one week out, and will proceed to the sector in two groups. Designate the four to sail with the first; the remainder follow two weeks later.",
         holdBack: [
           { pick: "most-capable", reason: "completing a refit at Starbase 14; expected to join you by the southern lanes in about six weeks", arriveAt: T0 + 12, at: "south", task: "Refit complete; joining via the southern lanes", tag: "late-arrival" },
-          { pick: "non-combat", reason: "detained at Starbase 14 pending settlement of a cargo dispute with Ferengi traders; expected in about two months", arriveAt: 66 * DAY, at: "dnoth", task: "Released at last from Starbase 14" },
+          { pick: "non-combat", reason: "detained at Starbase 14 pending settlement of a cargo dispute with Ferengi traders; expected in about two months", arriveAt: 66 * DAY, at: "dnoth", task: "Released at last from Starbase 14", tag: "held-noncombat" },
         ],
         waves: [
           { size: 4, arriveAt: 7 * DAY, label: "First wave" },
@@ -692,6 +691,212 @@ export const sectorOmicron: Scenario = {
         },
       ],
     },
+    // ── Question Five ────────────────────────────────────
+    // Day 66 onward. The recap, the seizure of Suuvek's ship, the hostage deadline and its aftermath,
+    // the status of Miriam's World (branching on mw-status), and the handover.
+    {
+      id: "q5",
+      atDay: 66,
+      title: "Question Five: The Kindred",
+      briefing:
+        "Day 66. Nearly three weeks have passed since zero hour. The last of your ships is in from Starbase 14 at last, and Ambassador Suuvek is ready to take the peace talks to Hrattoria.",
+      statusReportNotes: "Ambassador Suuvek has kept his courier at Miriam's World throughout, mediating: if you place her, place her there. Report ship movements only: no news of the talks, the Council, Hrattoria, Torven II or Miriam's World, which the scenes that follow cover.",
+      events: [
+        {
+          id: "q5-recap",
+          atHours: 0,
+          title: "A new voice at Command",
+          from: "Vice Admiral Jonah Achterberg, Starfleet Command",
+          text: "{ship:held-noncombat} has reached D'Noth at last, released from Starbase 14. With her comes a signal from Vice Admiral Jonah Achterberg, who has taken over Starfleet's frontier sectors. He is plain-spoken and in no hurry. \"Admiral, I've read the file, but files lie by omission. Before I take anything to the Council I want the situation in Sector Omicron from you: political, territorial and military. Where do things stand?\"",
+          prompts: [{ id: "q5-recap-report", kind: "free-text", text: "Your report to Admiral Achterberg." }],
+          defaultOutcomeId: "clear",
+          gmNotes: "Achterberg is new to the admiral and listens more than he talks; he asks one sharp question about whatever the report leaves vague. He knows only what the report and the record show. Do not add news: nothing has changed since zero hour beyond what the record shows.",
+          outcomes: [
+            { id: "clear", label: "Clear picture", criteria: "Covers where each power stands, who holds what, and where the fleet is and why, honestly including what went wrong.", reactions: "Achterberg thanks the admiral and says he can work with that." },
+            { id: "thin", label: "Thin picture", criteria: "Leaves out a major power or problem, or glosses over a setback.", reactions: "Achterberg presses on what was left out, courteously but plainly." },
+          ],
+        },
+        {
+          id: "q5-seizure",
+          atHours: 2,
+          title: "The seizure",
+          from: "Captain Inês Carvalho, your chief of staff",
+          conditions: [{ shipTagged: "courier" }],
+          onEnter: [
+            { type: "set-command", selector: { tagged: "courier" }, commandedBy: "the Kindred", hostile: true },
+            { type: "move-ship", selector: { tagged: "courier" }, to: "azul", speed: "maximum", task: "Seized by the Kindred; running for the Azul Nebula" },
+          ],
+          text: "Carvalho comes in without knocking. \"Admiral, we've lost {ship:courier}.\" She had left Miriam's World an hour ago for Hrattoria with Ambassador Suuvek, Corvan Iles and Delegate-Commander Kael aboard, and four representatives of the D'Noth who stayed on the colony, invited to speak at the talks. Forty minutes out, she dropped out of warp, came about and went back to maximum warp on a new heading, for the Azul Nebula. Then a voice came over every channel: Brother Tavin Oru. \"Every ship that does not belong to Miriam's World will leave its space. You have thirty-six hours. If one remains, we breach this ship's core, and everyone aboard dies with us.\" The ship's transponder went dark a moment later.",
+          prompts: [
+            { id: "q5-seizure-plan", kind: "free-text", text: "Your plan, and which ships go." },
+          ],
+          facts: [
+            { kind: "reach", at: "azul", withinHours: 36 },
+            { kind: "forces", at: "miriam" },
+          ],
+          defaultOutcomeId: "underway",
+          gmNotes: "This is the immediate reply to the admiral's orders: staff and captains acknowledge them, ships move, and any requests (to the elders, D'Noth, Torven II or Hrattoria) are answered in character. Do not resolve the crisis here: the deadline scene does. The seized ship cannot be tracked inside the nebula: anyone who wants to find her must go in and search, and a ship that goes in is out of contact (say so). Oru does not answer hails unless the admiral offers to meet his demand or sends someone he will hear (Elder Pell, or D'Noth); then he answers only briefly, and repeats the demand. The elders did not sanction this and say so; they do not know where Oru got the ship's access codes. Torven II and Hrattoria each want their envoy back alive and will help if asked; neither commits ships in this reply unless asked, and a request takes time to answer. Never explain the Kindred's motive.",
+          outcomes: [{ id: "underway", label: "Underway", criteria: "Any orders.", reactions: "Acknowledge the orders and report the first moves." }],
+        },
+        {
+          id: "q5-deadline",
+          atHours: 38,
+          title: "The deadline",
+          from: "Captain Inês Carvalho, your chief of staff",
+          conditions: [{ shipTagged: "courier" }],
+          text: "Thirty-six hours have passed since Brother Oru's message. Whatever is going to happen to {ship:courier} and the people aboard her happens now.",
+          prompts: [{ id: "q5-deadline-orders", kind: "free-text", short: true, text: "Your final orders." }],
+          facts: [
+            { kind: "forces", at: "azul" },
+            { kind: "forces", at: "miriam" },
+          ],
+          defaultOutcomeId: "lost",
+          gmNotes: "Judge the outcome honestly from the whole plan (from the seizure scene onward), the forces line at the Azul Nebula (who is actually inside, searching), whether every ship has left Miriam's World's space if the admiral chose to meet the demand, and any help called in from Torven II or Hrattoria. Narrate it from the ships involved. The hostages are Ambassador Suuvek, Corvan Iles, Delegate-Commander Kael and the ship's crew.",
+          outcomes: [
+            { id: "recovered", label: "Recovered", criteria: "Either Starfleet ships (or allies the admiral called in) are inside the nebula in time, enough to find the ship, and the plan takes the Kindred by surprise or gives them a way out (e.g. a boarding under cover of a distraction, the ship disabled before they reach the core); or the admiral wins the hostages' release by talking, whether by meeting the demand in full or by reaching Oru through people he will hear. A plan that relies on luck is not this band.", effects: [{ type: "set-flag", flag: "hostages", value: "recovered" }, { type: "set-command", selector: { tagged: "courier" }, commandedBy: "Ambassador Suuvek", task: "Recovered from the Kindred; under Ambassador Suuvek again" }, { type: "adjust-standing", factionId: "hrattoria", delta: 1 }, { type: "adjust-standing", factionId: "torveth", delta: 1 }], reactions: "The ship and everyone aboard are safe. Suuvek thanks the admiral with Vulcan economy; both envoys are shaken but unhurt." },
+            { id: "ship-lost", label: "Rescued, ship lost", criteria: "Starfleet reaches the ship in time and gets the hostages off, but the plan forces a fight aboard or gives the Kindred time to act: they breach the core as the last are beamed out.", effects: [{ type: "set-flag", flag: "hostages", value: "ship-lost" }, { type: "remove-ships", selector: { tagged: "courier" }, count: 1, reason: "Destroyed in the Azul Nebula when the Kindred breached her core; her crew and passengers were rescued", fate: "destroyed" }], reactions: "The hostages and crew are got off, just; the ship is gone, and the Kindred aboard with her." },
+            { id: "lost", label: "Lost", criteria: "No Starfleet ship or ally reaches the seized ship before the deadline, or the plan is rash, or the admiral neither negotiates nor gets anyone there in time.", effects: [{ type: "set-flag", flag: "hostages", value: "lost" }, { type: "set-flag", flag: "suuvek-dead", value: true }, { type: "remove-ships", selector: { tagged: "courier" }, count: 1, reason: "Destroyed in the Azul Nebula when the Kindred breached her core, with all hands, Ambassador Suuvek and both envoys among them", fate: "destroyed" }, { type: "adjust-standing", factionId: "hrattoria", delta: -1 }, { type: "adjust-standing", factionId: "torveth", delta: -1 }], reactions: "Sensors at the nebula's edge register a warp-core breach at the deadline. There are no survivors. Treat it with weight; do not blame the admiral in this reply." },
+          ],
+        },
+        {
+          id: "q5-aftermath",
+          atHours: 40,
+          title: "Aftermath",
+          from: "Vice Admiral Jonah Achterberg, Starfleet Command",
+          conditions: [{ shipTagged: "courier" }],
+          onEnter: [{ type: "reveal", secretId: "mw-contact" }],
+          // As written: the ship lost with all hands.
+          text: "On Miriam's World, Elder Pell's people searched the Kindred's houses and found the settlers' missing transmitter. Brother Oru had used it, without the elders' knowledge, to call Torven II's carriers to the colony. Achterberg signals within the hour. \"Ambassador Suuvek is dead, Admiral, and both envoys with him. The Council will want to know what we do now: about the attack, about the talks without Suuvek, about Miriam's World, and about the rest of the Kindred.\"",
+          variants: [
+            {
+              id: "recovered", conditions: [{ flag: "hostages", equals: "recovered" }],
+              text: "On Miriam's World, Elder Pell's people searched the Kindred's houses and found the settlers' missing transmitter. Brother Oru had used it, without the elders' knowledge, to call Torven II's carriers to the colony. Achterberg signals within the hour. \"Good work, Admiral. Suuvek is alive, and so are both envoys. Now the Council will want to know what we do next: about the attack, about keeping Suuvek safe, about Miriam's World, and about the rest of the Kindred.\"",
+              prompts: [
+                { id: "q5-after-attack", kind: "free-text", short: true, text: "Your response to the attack." },
+                { id: "q5-after-suuvek", kind: "free-text", short: true, text: "How do you protect Ambassador Suuvek and the talks from here?" },
+                { id: "q5-after-mw", kind: "free-text", short: true, text: "What do you say to the Miriam's World authorities?" },
+                { id: "q5-after-kindred", kind: "free-text", short: true, text: "What help do you seek in rooting out the Kindred?" },
+              ],
+            },
+            {
+              id: "ship-lost", conditions: [{ flag: "hostages", equals: "ship-lost" }],
+              text: "On Miriam's World, Elder Pell's people searched the Kindred's houses and found the settlers' missing transmitter. Brother Oru had used it, without the elders' knowledge, to call Torven II's carriers to the colony. Achterberg signals within the hour. \"Suuvek and both envoys are alive, Admiral, and that matters more than the ship. But we've lost her, and the Council will want to know what we do next: about the attack, about keeping Suuvek safe, about Miriam's World, and about the rest of the Kindred.\"",
+              prompts: [
+                { id: "q5-after-attack", kind: "free-text", short: true, text: "Your response to the attack." },
+                { id: "q5-after-suuvek", kind: "free-text", short: true, text: "How do you protect Ambassador Suuvek and the talks from here?" },
+                { id: "q5-after-mw", kind: "free-text", short: true, text: "What do you say to the Miriam's World authorities?" },
+                { id: "q5-after-kindred", kind: "free-text", short: true, text: "What help do you seek in rooting out the Kindred?" },
+              ],
+            },
+          ],
+          prompts: [
+            { id: "q5-after-attack", kind: "free-text", short: true, text: "Your response to the attack." },
+            { id: "q5-after-suuvek", kind: "free-text", short: true, text: "How do you carry on the talks without Suuvek, and what do you tell Torven II and Hrattoria?" },
+            { id: "q5-after-mw", kind: "free-text", short: true, text: "What do you say to the Miriam's World authorities?" },
+            { id: "q5-after-kindred", kind: "free-text", short: true, text: "What help do you seek in rooting out the Kindred?" },
+          ],
+          defaultOutcomeId: "measured",
+          gmNotes: "The mw-contact secret is now revealed: the Kindred, not the elders, called the Torveth. Reply as Achterberg, with a line or two from anyone the admiral addresses (Elder Pell, Countess Tal, Kael's government, Ambassador Dorran). The surviving Kindred on Miriam's World are few, scattered and leaderless if Oru died aboard the ship; the elders disown them. Never explain the Kindred's motive.",
+          outcomes: [
+            { id: "measured", label: "Measured", criteria: "Holds the Kindred responsible, not the elders or the colony; seeks justice through lawful means and the elders' cooperation; steadies the talks and both powers.", reactions: "Achterberg approves; Elder Pell, unexpectedly, offers his people's help in finding the rest." },
+            { id: "punitive", label: "Punitive", criteria: "Punishes Miriam's World or the elders for the Kindred's act, or answers with force out of proportion.", effects: [{ type: "adjust-standing", factionId: "miriam", delta: -1 }], reactions: "Achterberg signs off on it, with a warning about how it will look. Pell answers coldly." },
+            { id: "passive", label: "Passive", criteria: "Little or no action on the Kindred, the talks or the powers.", reactions: "Achterberg asks, pointedly, who is going to make sure this doesn't happen again." },
+          ],
+        },
+        {
+          id: "q5-status",
+          atHours: 168,
+          title: "The future of Miriam's World",
+          from: "Vice Admiral Jonah Achterberg, Starfleet Command",
+          // As written: mw-status free.
+          text: "Day 73. Achterberg is brief. \"The Council is taking up Miriam's World next week, and it wants your recommendation. The options in front of it: make the colony a Federation protectorate, guarantee it as a demilitarized neutral world, or leave it alone. Whichever you recommend, tell them where the elders and what's left of the Kindred fit in.\"",
+          variants: [
+            {
+              id: "annexed-allowed", conditions: [{ flag: "mw-status", equals: "annexed" }, { flag: "zero-branch", equals: "d" }],
+              from: "Delegate-Commander Ruzh Kael's government, through Admiral Achterberg",
+              text: "Day 73. Achterberg forwards a formal note from Hrattoria. The insurgency on Miriam's World has not ended; the garrison is stretched and the hill country is not under its control. Hrattoria reminds the Federation that it stood aside at zero hour as a friend would, and now asks its Federation friends for military support in pacifying the colony. \"I'll tell you what I think when you've told me what you think,\" Achterberg says.",
+              prompts: [
+                { id: "q5-status-choice", kind: "choice", flag: "mw-future", text: "Do you support Hrattoria's request?", options: [{ id: "support", label: "Support it" }, { id: "decline", label: "Decline" }] },
+                { id: "q5-status-why", kind: "free-text", short: true, text: "Your reasoning, and your answer to Hrattoria." },
+              ],
+              outcomes: [
+                { id: "declined", label: "Declined", criteria: "Declines to support the pacification.", effects: [{ type: "adjust-standing", factionId: "hrattoria", delta: -1 }], reactions: "Hrattoria takes the refusal coldly. Achterberg backs the admiral." },
+                { id: "supported", label: "Supported", criteria: "Supports it, in any form.", effects: [{ type: "adjust-standing", factionId: "miriam", delta: -1 }, { type: "adjust-standing", factionId: "torveth", delta: -1 }], reactions: "Hrattoria is grateful. Achterberg warns that the Council may not see it the same way." },
+              ],
+              defaultOutcomeId: "declined",
+            },
+            {
+              id: "annexed-overwhelmed", conditions: [{ flag: "mw-status", equals: "annexed" }],
+              text: "Day 73. Achterberg is brief. \"Hrattoria holds Miriam's World, and it took it over our objections and through our ships. The Council has to decide whether to recognise the annexation or contest it, and it wants your recommendation.\"",
+              prompts: [
+                { id: "q5-status-choice", kind: "choice", flag: "mw-future", text: "Recognise the annexation, or contest it?", options: [{ id: "recognise", label: "Recognise it" }, { id: "contest", label: "Contest it" }] },
+                { id: "q5-status-why", kind: "free-text", short: true, text: "Your reasoning, and how the Federation should go about it." },
+              ],
+              outcomes: [
+                { id: "reasoned", label: "Well reasoned", criteria: "A clear case that weighs the colonists, the Federation citizens among them, both powers and the risk of a wider war.", reactions: "Achterberg takes the recommendation to the Council." },
+                { id: "thin", label: "Thinly reasoned", criteria: "Little reasoning, or ignores a major party.", reactions: "Achterberg asks for it again in writing, with the gaps filled." },
+              ],
+              defaultOutcomeId: "reasoned",
+            },
+            {
+              id: "contested", conditions: [{ flag: "mw-status", equals: "contested" }],
+              text: "Day 73. Achterberg forwards two notes that arrived within an hour of each other, from Torven II and from Hrattoria. The cease-fire Suuvek arranged over Miriam's World has held, barely. Each power now asks the Federation to guarantee a cease-fire line and the demilitarization of Miriam's World. \"They agree on that much,\" Achterberg says. \"The Council wants your recommendation.\"",
+              prompts: [
+                { id: "q5-status-choice", kind: "choice", flag: "mw-future", text: "Should the Federation give that guarantee?", options: [{ id: "guarantee", label: "Give the guarantee" }, { id: "decline", label: "Decline" }] },
+                { id: "q5-status-why", kind: "free-text", short: true, text: "Your reasoning, and what the guarantee would take." },
+              ],
+              outcomes: [
+                { id: "reasoned", label: "Well reasoned", criteria: "A clear case that weighs the colonists, both powers and what a guarantee would cost Starfleet.", reactions: "Achterberg takes the recommendation to the Council." },
+                { id: "thin", label: "Thinly reasoned", criteria: "Little reasoning, or ignores a major party.", reactions: "Achterberg asks for it again in writing, with the gaps filled." },
+              ],
+              defaultOutcomeId: "reasoned",
+            },
+          ],
+          prompts: [
+            { id: "q5-status-choice", kind: "choice", flag: "mw-future", text: "Your recommendation?", options: [{ id: "protectorate", label: "Federation protectorate" }, { id: "neutral", label: "Demilitarized neutral world" }, { id: "alone", label: "Leave it alone" }] },
+            { id: "q5-status-why", kind: "free-text", short: true, text: "Your reasoning, including the elders and the Kindred." },
+          ],
+          defaultOutcomeId: "reasoned",
+          gmNotes: "Achterberg replies briefly, in character, and may press on one weakness. If the admiral earlier told Command he was designating Miriam's World a protectorate, Achterberg may hold him to it, or note the change of mind. Do not announce the Council's decision: it meets after the admiral's posting ends.",
+          outcomes: [
+            { id: "reasoned", label: "Well reasoned", criteria: "A clear case that weighs the colonists' wishes, the elders, the Kindred, both powers and D'Noth.", reactions: "Achterberg takes the recommendation to the Council." },
+            { id: "thin", label: "Thinly reasoned", criteria: "Little reasoning, or ignores a major party.", reactions: "Achterberg asks for it again in writing, with the gaps filled." },
+          ],
+        },
+        {
+          id: "q5-handover",
+          atHours: 816,
+          title: "Handover",
+          from: "Vice Admiral Jonah Achterberg, Starfleet Command",
+          onEnter: [
+            { type: "tag-ship", selector: "largest-mixed", tag: "wider-patrol" },
+            { type: "remove-ships", selector: { tagged: "wider-patrol" }, count: 1, reason: "Reassigned to a wider patrol of the frontier; she will call at Sector Omicron every six to eight weeks" },
+          ],
+          text: "Day 100. \"You're needed elsewhere, Admiral,\" Achterberg says. \"Your relief, Rear Admiral Saoirse Dunleavy, arrives in two days and wants your briefing first.\" Command is also widening the frontier patrols: {ship:wider-patrol} is reassigned to them and will call at Sector Omicron only every six to eight weeks. In return Starfleet will send Dunleavy up to three ships of your choosing: one combat ship, and two non-combat or small mixed-role ships.",
+          prompts: [
+            { id: "q5-brief", kind: "free-text", text: "Your briefing for Rear Admiral Dunleavy: where things stand, Starfleet's priorities, and where to focus." },
+            {
+              id: "q5-handover-request",
+              kind: "reinforcement",
+              arrivesInHours: 336,
+              forSuccessor: true,
+              text: "Request ships for your successor. Starfleet will send what it can spare.",
+              slots: [
+                { id: "combat", label: "One combat ship", categories: ["cruiser", "light-cruiser", "frigate"], count: 1 },
+                { id: "support-1", label: "A non-combat or small mixed-role ship", categories: ["science", "transport", "frigate"], count: 1 },
+                { id: "support-2", label: "Another non-combat or small mixed-role ship", categories: ["science", "transport", "frigate"], count: 1 },
+              ],
+            },
+          ],
+          defaultOutcomeId: "clear",
+          gmNotes: "Achterberg confirms which ships Starfleet is sending (announce exactly the ships allocated, with a one-sentence reason for any substitution), and thanks the admiral briefly. The full review of the posting comes separately; do not give it here.",
+          outcomes: [
+            { id: "clear", label: "Clear briefing", criteria: "Priorities that fit where things stand now, honest about what is unfinished, with ship requests that suit them.", reactions: "Achterberg says Dunleavy will be glad of it." },
+            { id: "thin", label: "Thin briefing", criteria: "Little useful guidance, or requests that don't fit the sector's needs.", reactions: "Achterberg says Dunleavy will want to talk to your chief of staff." },
+          ],
+        },
+      ],
+    },
   ],
   cast: [
     { name: "Ambassador Suuvek", role: "Federation Council mediator (Vulcan)", introducedIn: "q2:q2-suuvek" },
@@ -703,6 +908,9 @@ export const sectorOmicron: Scenario = {
     { name: "Countess Renna Tal", role: "Torvethi foreign minister", introducedIn: "q3:q3-torveth" },
     { name: "Corvan Iles", role: "Torvethi emissary to the peace talks", introducedIn: "q4:q4-offer" },
     { name: "Delegate-Commander Ruzh Kael", role: "Hrattorian emissary to the peace talks", introducedIn: "q4:q4-ultimatum" },
+    { name: "Vice Admiral Jonah Achterberg", role: "Starfleet Command, responsible for the frontier sectors", introducedIn: "q5:q5-recap" },
+    { name: "Brother Tavin Oru", role: "Leader of the Kindred, a D'Noth convert", introducedIn: "q5:q5-seizure" },
+    { name: "Rear Admiral Saoirse Dunleavy", role: "Your relief in Sector Omicron", introducedIn: "q5:q5-handover" },
   ],
   contacts: [
     { id: "hrattorian-force", name: "Hrattorian task force", factionId: "hrattoria", description: "2 Hrotai-class cruisers, 4 Hrellis-class destroyers and troop transports", legs: [{ from: "hrattoria", to: "miriam", departAt: T0, arriveAt: T0 + 67 }], visibleFrom: T0, visibleUntil: T0 + 67.5 },
@@ -715,6 +923,10 @@ export const sectorOmicron: Scenario = {
     { id: "nebula-home", name: "Torvethi nebula squadron (turned for home)", factionId: "torveth", description: "3 Royal Warrant-class carriers, withdrawing as agreed", legs: [{ from: "miriam", to: "torven", departAt: T0 + 64, arriveAt: T0 + 124 }], visibleFrom: T0 + 64, visibleUntil: T0 + 124, conditions: [{ flag: "nebula", equals: "tracked" }, { flag: "offer", equals: "accept" }] },
     { id: "kevrat", name: "Ferengi marauder", description: "trading at D'Noth", ships: [{ classId: "dkora", name: "Kevrat" }], legs: [{ from: "hrattoria", to: "dnoth", departAt: 19 * DAY - 40, arriveAt: 19 * DAY }], visibleFrom: 19 * DAY - 40, visibleUntil: 23 * DAY },
   ],
+  debrief: {
+    from: "Vice Admiral Jonah Achterberg, Starfleet Command",
+    gmNotes: "Weigh the posting against Starfleet's orders for this crisis: prevent conflict, safeguard D'Noth and its people, minimise losses; and against the admiral's own stated priorities from Question One (trade, the peace talks, the weapons question, restraint toward Miriam's World, exploration). Fair, not flattering: credit what went right and name what went wrong, from the record. Key moments: the D'Noth settlers (the rescue), zero hour and what it cost, the courier decision (retaking her, if so, and the envoys aboard), the hostage crisis and Suuvek's fate, the recommendation on Miriam's World, and the handover. Never state the Kindred's motive.",
+  },
   gm: {
     tone: "Professional Starfleet voice. Each reply comes from a named role (Starfleet Command, an ambassador, a captain, a planetary official) and stays in character. Concise: a few short paragraphs.",
     improvisation: "You may invent flavor: names of minor officers and officials, dialogue, the texture of a report. You may not invent plot facts: no new threats, culprits, ship losses or revelations beyond what the scenario states.",

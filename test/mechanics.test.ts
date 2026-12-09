@@ -296,5 +296,32 @@ ok(hit.departed.some((d) => d.name === "Kestrel" && d.fate === "destroyed"), "th
   ok(advanceClock(O, tr, 1147).fleet[0].location === "miriam", "and she arrives at zero hour");
 }
 
+// Question Five: handover selector, ships inside the nebula count as there, the seizure.
+{
+  const { applyEffects, newGame, shipsAt, advanceClock } = await import("../src/engine/state");
+  const { sectorOmicron: O } = await import("../src/scenarios/sectorOmicron");
+  const { shipsByIdFor } = await import("../src/data/ships");
+  const byId = shipsByIdFor(O.shipRoster);
+  const mk = (name: string, classId: string, extra: any = {}) => ({ uid: name, classId, name, assignment: "", mission: "", justification: "", addedIn: "q1-fleet", location: "miriam", ...extra });
+  const base = { ...newGame(O), clock: 1584, starbase: { locationId: "dnoth" } as any,
+    fleet: [mk("Fearless", "excelsior"), mk("Courageous", "nebula"), mk("Garibaldi", "defiant"), mk("Bergen", "sydney"), mk("Freya", "intrepid", { commandedBy: "Ambassador Suuvek", tags: ["courier"] }),
+      mk("Rhode Island", "nova", { location: "azul", unavailable: { reason: "Searching the nebula", since: 1590, outOfContact: true, checkInEvery: 168 } })] } as any;
+  const q5 = O.stages.find((x) => x.id === "q5")!;
+  const ev = (id: string) => q5.events!.find((e) => e.id === id)!;
+  const h = applyEffects(base, ev("q5-handover").onEnter, "q5", byId, undefined, O);
+  const fear = h.fleet.find((f: any) => f.name === "Fearless");
+  ok(fear.tags?.includes("wider-patrol") && !!fear.unavailable && h.fleet.filter((f: any) => f.tags?.includes("wider-patrol")).length === 1, "handover reassigns the largest combat-capable non-warship (Excelsior, 467 m), only one");
+  ok(shipsAt(base, "azul").some((f: any) => f.name === "Rhode Island"), "a ship searching inside the nebula counts as there");
+  const sz = applyEffects(base, ev("q5-seizure").onEnter, "q5", byId, undefined, O);
+  const fr = sz.fleet.find((f: any) => f.name === "Freya");
+  ok(fr.hostileControl && fr.commandedBy === "the Kindred" && fr.route?.to === "azul", "seizure: courier held by the Kindred, running for the nebula");
+  ok(advanceClock(O, sz, 1600).fleet.find((f: any) => f.name === "Freya").location === "azul", "and she reaches it");
+  const lost = applyEffects(sz, ev("q5-deadline").outcomes.find((o: any) => o.id === "lost")!.effects, "q5", byId, undefined, O);
+  ok(!lost.fleet.some((f: any) => f.name === "Freya") && lost.flags["suuvek-dead"] === true, "lost: courier destroyed, Suuvek dead");
+  const rec = applyEffects(sz, ev("q5-deadline").outcomes.find((o: any) => o.id === "recovered")!.effects, "q5", byId, undefined, O);
+  const fr2 = rec.fleet.find((f: any) => f.name === "Freya");
+  ok(fr2.commandedBy === "Ambassador Suuvek" && !fr2.hostileControl, "recovered: back with Suuvek");
+}
+
 console.log(fails ? `\n${fails} FAILED` : "\nAll passed");
 process.exit(fails ? 1 : 0);
