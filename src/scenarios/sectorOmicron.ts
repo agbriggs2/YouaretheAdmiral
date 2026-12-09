@@ -490,7 +490,7 @@ export const sectorOmicron: Scenario = {
       briefing:
         "Day 47, 1500 hours. Both fleets reach Miriam's World in four hours. Whatever is going to be settled before they arrive has to be settled now.",
       statusReport: true,
-      statusReportNotes: "This report covers only where the admiral's ships are and what they are doing. Do not say whether the evacuation has begun or how it is going, what the elders or settlers have said, or anything Ambassador Suuvek or the delegations have said or done: the scenes that follow cover all of that. Standing orders to break off and shadow a tracked force that have come due by now must be carried out: give that ship's placement with "shadow" set to the force's id.",
+      statusReportNotes: "This report covers only where the admiral's ships are and what they are doing. Do not say whether the evacuation has begun or how it is going, what the elders or settlers have said, or anything Ambassador Suuvek or the delegations have said or done: the scenes that follow cover all of that. Standing orders to break off and shadow a tracked force that have come due by now must be carried out: give that ship's placement with shadow set to the force's id.",
       events: [
         {
           id: "q4-nebula",
