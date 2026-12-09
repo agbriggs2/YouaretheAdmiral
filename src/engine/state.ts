@@ -186,7 +186,13 @@ export function migrate(s: Scenario, state: GameState, byId?: Record<string, Shi
   }
   // Ships held back before hold-back rules carried a tag get it now (matched by the rule's reason or task).
   const holdTag = (f: FleetShip) => (s.resources?.fleet?.arrival?.holdBack ?? []).find((r) => r.tag && !f.tags?.includes(r.tag) && (f.unavailable?.reason === r.reason || (!!r.task && f.task === r.task)))?.tag;
-  const fleet: FleetShip[] = st.fleet.map((f) => { const t = holdTag(f); return { ...f, captain: f.captain ?? named[f.name], task: f.task ?? (f.assignment || undefined), ...(t ? { tags: [...(f.tags ?? []), t] } : {}) }; });
+  // Ships shadowing a tracked force before shadowing was kept in step: arrive with the force, not a little after it.
+  const shadowed = (f: FleetShip): FleetShip => {
+    if (!f.route || !/shadow|trail|follow/i.test(f.task ?? "")) return f;
+    const leg = (s.contacts ?? []).flatMap((c) => c.legs).find((l) => l.to === f.route!.to && f.route!.arriveAt > l.arriveAt && f.route!.arriveAt - l.arriveAt <= 3 && l.departAt <= f.route!.departAt + 1);
+    return leg ? { ...f, route: { ...f.route, arriveAt: leg.arriveAt } } : f;
+  };
+  const fleet: FleetShip[] = st.fleet.map((f) => { const t = holdTag(f); return shadowed({ ...f, captain: f.captain ?? named[f.name], task: f.task ?? (f.assignment || undefined), ...(t ? { tags: [...(f.tags ?? []), t] } : {}) }); });
   const departedAll = st.departed.map((d) => ({ ...d, fate: d.fate ?? (/destroyed|lost with all hands/i.test(d.reason) ? "destroyed" as const : "reassigned" as const) }));
   // Reassigned ships are now kept on the board as unavailable, not removed.
   const departed = departedAll.filter((d) => d.fate === "destroyed");
@@ -205,11 +211,13 @@ export function taskDueText(state: GameState, f: FleetShip): string {
 }
 
 /** Put ships where the GM's between-questions catch-up says they ended up (no journey: the time has passed). */
-export function placeShips(s: Scenario, state: GameState, placements: { ship: string; at: string; task: string; taskHours?: number }[]): FleetShip[] {
+export function placeShips(s: Scenario, state: GameState, placements: { ship: string; at: string; task: string; taskHours?: number; arriveBy?: number; from?: Coords }[]): FleetShip[] {
   const now = state.clock ?? 0;
   return state.fleet.map((f) => {
     const p = placements.find((x) => x.ship.toLowerCase() === f.name.toLowerCase());
     if (!p || f.unavailable || f.hostileControl || !s.locations.some((l) => l.id === p.at)) return f;
+    // Shadowing a tracked force: alongside it now, arriving with it.
+    if (p.arriveBy !== undefined && p.from && p.arriveBy > now) return { ...f, location: TRANSIT, destination: p.at, transitSince: undefined, task: p.task || f.task, taskUntil: undefined, thenOrder: undefined, route: { from: p.from, to: p.at, departAt: now, arriveAt: p.arriveBy } };
     // A ship the game still has on a timed journey stays on it: the game, not the GM, says when it arrives.
     if (f.route && f.route.arriveAt > now) return { ...f, task: p.task || f.task };
     return { ...f, location: p.at, route: undefined, destination: undefined, transitSince: undefined, task: p.task || f.task, taskUntil: p.taskHours ? now + p.taskHours : undefined };

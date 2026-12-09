@@ -213,14 +213,14 @@ export type ShipUpdate = ShipOrder;
 export interface StatusUpdate { ship: string; available: boolean; reason?: string; hours?: number; outOfContact?: boolean; checkInHours?: number }
 
 /** A tracked contact a ship is ordered to shadow: where it is going, and when it gets there. */
-type Shadow = (id: unknown) => { to: string; arriveBy: number } | undefined;
+type Shadow = (id: unknown) => { to: string; arriveBy: number; from?: { x: number; y: number; z?: number } } | undefined;
 function shadowOf(s: Scenario, state: GameState, byId: ById): Shadow {
   const now = state.clock ?? 0;
   const cs = contactsNow(s, state, byId);
   return (id) => {
     const c = typeof id === "string" ? cs.find((x) => x.contact.id === id) : undefined;
     if (!c) return undefined;
-    if (c.etaTo) return { to: c.etaTo.to, arriveBy: now + c.etaTo.hours };
+    if (c.etaTo) return { to: c.etaTo.to, arriveBy: now + c.etaTo.hours, from: c.coords };
     return c.at ? { to: c.at, arriveBy: now } : undefined;
   };
 }
@@ -381,7 +381,7 @@ Respond with only a JSON object: {"outcomeId": "<one id from the list>", "subjec
 
 // ── Between questions: what happened while the clock jumped ──
 
-export interface Placement { ship: string; at: string; task: string; taskHours?: number }
+export interface Placement { ship: string; at: string; task: string; taskHours?: number; /** Still under way, shadowing a tracked force: arrives at `at` with it. */ arriveBy?: number; from?: { x: number; y: number; z?: number } }
 
 /**
  * When the clock jumps between questions, the GM settles what the admiral's standing orders led to
@@ -404,7 +404,7 @@ export async function catchUp(s: Scenario, state: GameState, byId: ById, stage: 
 ${campaignSoFar(s, state, byId)}
 
 ${castText(s, state)}
-
+${contactsText(s, state, byId) ? `\n${contactsText(s, state, byId)}\n` : ""}
 THE GAP
 The last scene took place ${formatClock(fromHour)}. The next stage, "${stage.title}", opens ${formatClock(toHour)}: ${formatDuration(toHour - fromHour)} later. Nothing has been played in between. The game has already finished every timed journey and returned every held ship due back; the fleet list above shows where each ship is now as far as the game knows.
 
@@ -421,14 +421,18 @@ Work out what the admiral's standing orders led to during the gap, and nothing m
 
 ${stage.statusReportNotes ? `- ${stage.statusReportNotes}\n\n` : ""}Then write a short note from the admiral's chief of staff summarising, ship by ship and only where something changed, what happened in the gap (under 120 words, plain text, no headings or bullets; if nothing changed, say so in one sentence).
 
-Respond with only a JSON object: {"from": "<speaker, name and post>", "subject": "<short subject>", "body": "<the note>", "placements": [{"ship": "<exact ship name>", "at": "<location id where the ship is when the stage opens; one of: ${locationIds(s)}>", "task": "<what it is doing now, under 12 words>", "taskHours": <hours left on a finite task; omit for ongoing duties>}] for every ship whose position or task changed during the gap (an empty list if none), "statusUpdates": [{"ship": "<exact ship name>", "available": false, "reason": "<why>", "hours": <how much longer>, "outOfContact": <true if away by choice on a mission>, "checkInHours": <hours between check-ins, 168 unless ordered otherwise>}] only for a ship that is still out of contact or out of action when the stage opens, or {"ship": "...", "available": true} for one that came back into contact (an empty list if none)}`;
+Respond with only a JSON object: {"from": "<speaker, name and post>", "subject": "<short subject>", "body": "<the note>", "placements": [{"ship": "<exact ship name>", "at": "<location id where the ship is when the stage opens; one of: ${locationIds(s)}>", "task": "<what it is doing now, under 12 words>", "taskHours": <hours left on a finite task; omit for ongoing duties>, "shadow": "<for a ship that is by now shadowing a tracked force (OTHER FORCES), that force's id: the game then puts the ship on its journey alongside it, arriving with it; omit otherwise>"}] for every ship whose position or task changed during the gap (an empty list if none), "statusUpdates": [{"ship": "<exact ship name>", "available": false, "reason": "<why>", "hours": <how much longer>, "outOfContact": <true if away by choice on a mission>, "checkInHours": <hours between check-ins, 168 unless ordered otherwise>}] only for a ship that is still out of contact or out of action when the stage opens, or {"ship": "...", "available": true} for one that came back into contact (an empty list if none)}`;
   const res = await sample(prompt, { modelTier: "complex", cache: false });
   const data = parseJson(res.text);
   const ids = new Set(s.locations.map((l) => l.id));
   const names = new Set(state.fleet.map((f) => f.name.toLowerCase()));
+  const shadow = shadowOf(s, state, byId);
   const raw = Array.isArray(data?.placements) ? (data!.placements as Record<string, unknown>[]) : [];
   const placements = raw.filter((p) => typeof p?.ship === "string" && names.has((p.ship as string).toLowerCase()) && typeof p.at === "string" && ids.has(p.at as string))
-    .map((p) => ({ ship: p.ship as string, at: p.at as string, task: typeof p.task === "string" ? (p.task as string).slice(0, 120) : "", taskHours: typeof p.taskHours === "number" && p.taskHours > 0 ? Math.min(2160, p.taskHours as number) : undefined }));
+    .map((p) => {
+      const sh = shadow(p.shadow);
+      return { ship: p.ship as string, at: sh?.to ?? (p.at as string), task: typeof p.task === "string" ? (p.task as string).slice(0, 120) : "", taskHours: typeof p.taskHours === "number" && p.taskHours > 0 ? Math.min(2160, p.taskHours as number) : undefined, arriveBy: sh?.arriveBy, from: sh?.from };
+    });
   return {
     from: typeof data?.from === "string" ? (data.from as string).slice(0, 90) : "Your chief of staff",
     subject: typeof data?.subject === "string" ? (data.subject as string) : "The intervening weeks",
