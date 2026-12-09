@@ -378,7 +378,7 @@ The result sets the flag `mw-status`:
   | e-opposed | Hrattoria −1 |
 - **Nebula squadron when `exposed`.** It is treated as present, like `unknown`; only `withdrawn` keeps it away.
 - **Shadowing (engine).** A ship ordered to shadow a tracked force now arrives with it rather than on its own timetable. Before this, a shadowing ship could miss zero hour by half an hour.
-- **Status Report placements.** They no longer move a ship that is still on a timed journey.
+- **Status Report placements.** They no longer move a ship that is still on a timed journey. A Status Report can also put a ship on a shadowing journey: if a standing order to shadow a force has come due, the ship ends up alongside that force and arrives with it. Older saves bring an already-shadowing ship's arrival into line with the force it follows.
 
 ### Question Five: The Kindred (day 66 onward)
 
